@@ -145,20 +145,23 @@ describe('UpNext fullscreen pill scrollbar', () => {
   });
 
   it('switches Up Next controls cleanly between matte Simple and unified liquid-glass Glassy', () => {
-    useUi.setState({ fullScreenTheme: 'simple' });
+    useUi.getState().setFullScreenTheme('simple');
+    expect(document.documentElement.dataset.uiStyle).toBe('simple');
     act(() => root.render(withQuery(<UpNext />)));
     const autoPlaySimple = host.querySelector<HTMLButtonElement>('button[aria-label="AutoPlay"]')!;
     const moreSimple = host.querySelector<HTMLButtonElement>('button[aria-label="Playback options"]')!;
     expect(autoPlaySimple.className).not.toContain('liquid-glass');
     expect(moreSimple.className).not.toContain('liquid-glass');
 
-    useUi.setState({ fullScreenTheme: 'glassy' });
+    useUi.getState().setFullScreenTheme('glassy');
+    expect(document.documentElement.dataset.uiStyle).toBe('glassy');
     act(() => root.render(withQuery(<UpNext />)));
     const autoPlayGlassy = host.querySelector<HTMLButtonElement>('button[aria-label="AutoPlay"]')!;
     const moreGlassy = host.querySelector<HTMLButtonElement>('button[aria-label="Playback options"]')!;
     expect(autoPlayGlassy.className).toContain('liquid-glass');
     expect(moreGlassy.className).toContain('liquid-glass');
 
-    useUi.setState({ fullScreenTheme: 'simple' });
+    useUi.getState().setFullScreenTheme('simple');
+    expect(document.documentElement.dataset.uiStyle).toBe('simple');
   });
 });

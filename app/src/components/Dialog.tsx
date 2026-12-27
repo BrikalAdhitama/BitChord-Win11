@@ -33,7 +33,7 @@ export function Dialog({ title, description, children, actions, onClose, onSubmi
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const card = 'flex w-[min(420px,calc(100vw-32px))] animate-zoom flex-col gap-3 rounded-[14px] bg-page p-5 shadow-glass';
+  const card = 'bc-glass-dialog flex w-[min(420px,calc(100vw-32px))] animate-zoom flex-col gap-3 rounded-[14px] bg-page p-5 shadow-glass';
   const body = (
     <>
       <h2 id={`${id}-title`} className="type-title-2-emphasized">
@@ -57,7 +57,7 @@ export function Dialog({ title, description, children, actions, onClose, onSubmi
 
   return createPortal(
     <div
-      className="fixed inset-0 z-(--z-modal) grid animate-fade place-items-center bg-scrim"
+      className="bc-glass-scrim fixed inset-0 z-(--z-modal) grid animate-fade place-items-center bg-scrim"
       onPointerDown={(e) => e.target === e.currentTarget && onClose()}
     >
       {onSubmit ? (
@@ -105,4 +105,4 @@ export function DialogButton({
 
 /** A text field inside a dialog: full width, the settings fields' look. */
 export const dialogField =
-  'w-full rounded-[10px] border-0 bg-quinary px-3 py-[9px] type-body text-primary shadow-[inset_0_1px_2px_rgb(0_0_0/0.12)] outline-none placeholder:text-tertiary focus-visible:ring-2 focus-visible:ring-key/60';
+  'bc-glass-input w-full rounded-[10px] border-0 bg-quinary px-3 py-[9px] type-body text-primary shadow-[inset_0_1px_2px_rgb(0_0_0/0.12)] outline-none placeholder:text-tertiary focus-visible:ring-2 focus-visible:ring-key/60';

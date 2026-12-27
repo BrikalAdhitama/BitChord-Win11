@@ -82,8 +82,8 @@ const isWinChrome = desktop?.platform === 'win32';
 
 // A sidebar row; NavLink sets aria-current on the page's own row.
 const item = isWinChrome
-  ? "group relative flex h-8 items-center gap-2.5 mb-0.5 px-2.5 py-1 rounded-[6px] type-body text-secondary transition-[background-color,color] duration-150 hover:bg-quinary hover:text-primary aria-[current=page]:bg-nav-selected aria-[current=page]:text-primary aria-[current=page]:font-semibold aria-[current=page]:before:content-[''] aria-[current=page]:before:absolute aria-[current=page]:before:left-0 aria-[current=page]:before:top-1.5 aria-[current=page]:before:bottom-1.5 aria-[current=page]:before:w-[3px] aria-[current=page]:before:rounded-full aria-[current=page]:before:bg-key"
-  : 'group flex h-9 items-center gap-2.5 mb-0.5 px-2.5 py-1 rounded-[11px] type-body-reduced text-primary transition-[background-color] duration-150 hover:bg-quinary aria-[current=page]:bg-[color-mix(in_srgb,var(--systemPrimary)_10%,transparent)]';
+  ? "bc-sidebar-item group relative flex h-8 items-center gap-2.5 mb-0.5 px-2.5 py-1 rounded-[6px] type-body text-secondary transition-[background-color,color,box-shadow] duration-150 hover:bg-quinary hover:text-primary aria-[current=page]:bg-nav-selected aria-[current=page]:text-primary aria-[current=page]:font-semibold aria-[current=page]:before:content-[''] aria-[current=page]:before:absolute aria-[current=page]:before:left-0 aria-[current=page]:before:top-1.5 aria-[current=page]:before:bottom-1.5 aria-[current=page]:before:w-[3px] aria-[current=page]:before:rounded-full aria-[current=page]:before:bg-key"
+  : 'bc-sidebar-item group flex h-9 items-center gap-2.5 mb-0.5 px-2.5 py-1 rounded-[11px] type-body-reduced text-primary transition-[background-color,box-shadow] duration-150 hover:bg-quinary aria-[current=page]:bg-[color-mix(in_srgb,var(--systemPrimary)_10%,transparent)]';
 // Apple's glyphs, drawn at 24px (their 24-unit box), or crisp 20px in Windows 11 Edition.
 const icon = isWinChrome
   ? 'inline-grid size-5 flex-none place-items-center transition-colors duration-150 [color:var(--artist-icon,var(--systemSecondary))] group-hover:text-primary group-aria-[current=page]:[color:var(--artist-icon,var(--keyColor))]'
@@ -122,7 +122,7 @@ function SidebarSearchInput({ onNavigate }: { onNavigate: () => void }) {
         submit(draft);
       }}
     >
-      <div className="flex h-8 items-center gap-2 rounded-[6px] border border-[var(--win-stroke,rgba(255,255,255,0.1))] bg-[var(--win-input-bg,rgba(255,255,255,0.055))] px-2.5 transition-colors focus-within:border-key/70">
+      <div className="bc-glass-input relative flex h-8 items-center gap-2 rounded-[8px] border border-[var(--win-stroke,rgba(255,255,255,0.1))] bg-[var(--win-input-bg,rgba(255,255,255,0.055))] px-2.5 transition-colors focus-within:border-key/70">
         <Search size={13} className="flex-none text-tertiary" aria-hidden="true" />
         <input
           type="search"
@@ -315,6 +315,7 @@ export function Sidebar() {
   const navigate = useNavigate();
   const drawerOpen = useUi((s) => s.drawerOpen);
   const setDrawerOpen = useUi((s) => s.setDrawerOpen);
+  const glassy = useUi((s) => s.fullScreenTheme === 'glassy');
   const update = useExtensionUpdate();
   const softwareUpdate = useSoftwareUpdate();
   const signedIn = useSignedIn();
@@ -328,7 +329,9 @@ export function Sidebar() {
       <nav
         className={
           isWinChrome
-            ? 'absolute top-(--win-topbar-height,52px) bottom-0 left-0 z-[calc(var(--z-web-chrome)-2)] flex w-(--web-navigation-width) flex-col overflow-hidden bg-[var(--win-chrome-bg,var(--pageBG))] [contain:layout_style]'
+            ? glassy
+              ? 'absolute top-(--win-topbar-height,52px) bottom-0 left-0 z-[calc(var(--z-web-chrome)-2)] flex w-(--web-navigation-width) flex-col overflow-hidden border-r border-white/14 bg-[color-mix(in_srgb,var(--win-chrome-bg,var(--pageBG))_42%,transparent)] shadow-[inset_-1px_0_0_rgba(255,255,255,0.08)] [backdrop-filter:blur(28px)_saturate(185%)] [contain:layout_style]'
+              : 'absolute top-(--win-topbar-height,52px) bottom-0 left-0 z-[calc(var(--z-web-chrome)-2)] flex w-(--web-navigation-width) flex-col overflow-hidden bg-[var(--win-chrome-bg,var(--pageBG))] [contain:layout_style]'
             : 'glass-pill absolute inset-y-0 left-0 z-(--z-web-chrome) flex w-(--web-navigation-width) flex-col overflow-hidden rounded-none shadow-none! [contain:layout_style] after:shadow-[inset_-1px_0_0_var(--glassMaterialInnerStroke)]! max-sm:w-[min(280px,100vw)] max-sm:-translate-x-full max-sm:transition-transform max-sm:duration-(--duration-panel) max-sm:ease-panel max-sm:will-change-transform max-sm:data-[open=true]:translate-none'
         }
         data-open={drawerOpen}
