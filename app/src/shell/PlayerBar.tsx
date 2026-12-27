@@ -1,4 +1,4 @@
-﻿import { Minus, Square, X } from 'lucide-react';
+﻿import { Minus, SlidersVertical, Square, X } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useLocation } from 'react-router';
 import { LogoMark } from '@/components/icons/LogoMark';
@@ -21,10 +21,12 @@ import { TrackMenu } from '@/components/music/TrackMenu';
 import { desktop } from '@/desktop';
 import { highestArtwork } from '@/lib/artwork';
 import { meshPalette } from '@/lib/meshPalette';
+import { useEqualizer } from '@/playback/equalizer';
 import { usePlayer } from '@/state/player';
 import { DevicesButton } from '@/connect/DevicesButton';
 import { useUi } from '@/state/ui';
 import { AccountButton } from './AccountButton';
+import { EqualizerDialog } from './EqualizerPanel';
 import { preloadFullScreenPlayer } from './fullScreenLoader';
 import { Lcd } from './Lcd';
 import { warmMeshBackdrop } from './MeshBackdrop';
@@ -129,6 +131,8 @@ export function PlayerBar() {
   const { togglePlay, next, previous, toggleShuffle, cycleRepeat } = usePlayer.getState();
   const volumeRevealToken = useUi((s) => s.volumeRevealToken);
   const [volumeOpen, setVolumeOpen] = useState(false);
+  const [eqOpen, setEqOpen] = useState(false);
+  const eqEnabled = useEqualizer((s) => s.enabled);
   const [shufflePulse, setShufflePulse] = useState(0);
   const [repeatPulse, setRepeatPulse] = useState(0);
   const [catching, setCatching] = useState(false);
@@ -334,6 +338,15 @@ export function PlayerBar() {
           <DevicesButton className={winAction} placement="below-end" />
           <button
             className={winAction}
+            aria-label="10-Band Equalizer"
+            title={eqEnabled ? '10-Band Equalizer (On)' : '10-Band Equalizer'}
+            aria-pressed={eqEnabled || eqOpen}
+            onClick={() => setEqOpen((v) => !v)}
+          >
+            <SlidersVertical size={16} />
+          </button>
+          <button
+            className={winAction}
             aria-label="Lyrics"
             aria-pressed={sidePanel === 'lyrics'}
             onClick={() => toggleSidePanel('lyrics')}
@@ -369,6 +382,7 @@ export function PlayerBar() {
             </div>
           )}
         </div>
+        {eqOpen && <EqualizerDialog onClose={() => setEqOpen(false)} />}
       </header>
     );
   }

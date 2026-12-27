@@ -1,7 +1,9 @@
-import { ArrowUpRight, ChevronsUpDown } from 'lucide-react';
+import { ArrowUpRight, ChevronsUpDown, Plus, UserRound } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Menu, MenuHeader, MenuItem, MenuSeparator } from '@/components/Menu';
+import { desktop } from '@/desktop';
 import { useRefreshYtAuth, useSelectChannel, useSetConnected, useYtAuth } from '@/extension/useYtAuth';
+import { CreateProfileDialog, useProfileMutations, useProfiles } from './ProfileSwitcher';
 
 const SIGN_IN_URL = 'https://accounts.google.com/ServiceLogin?service=youtube&continue=https://music.youtube.com/';
 
@@ -66,10 +68,52 @@ export function AccountButton({
   const connect = useSetConnected();
   const refresh = useRefreshYtAuth();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [profileAnchor, setProfileAnchor] = useState<HTMLElement | null>(null);
+  const [creatingProfile, setCreatingProfile] = useState(false);
+  const profilesQuery = useProfiles();
+  const { switchProfile } = useProfileMutations();
   // A retry that still can't read the account: re-reading the same session
   // won't change that, so the button becomes Google's own sign-in instead.
   const [retryFailed, setRetryFailed] = useState(false);
   const close = useCallback(() => setAnchor(null), []);
+  const closeProfileMenu = useCallback(() => setProfileAnchor(null), []);
+
+  const profilesSnap = profilesQuery.data;
+  const activeProfile = profilesSnap?.profiles.find((p) => p.id === profilesSnap.activeId) ?? null;
+
+  const renderProfileMenuSection = (onCloseMenu: () => void) => {
+    if (!desktop?.profiles || !profilesSnap) return null;
+    return (
+      <>
+        <MenuSeparator />
+        <MenuHeader>Profiles</MenuHeader>
+        {profilesSnap.profiles.map((p) => (
+          <MenuItem
+            key={p.id}
+            checked={p.id === profilesSnap.activeId}
+            icon={<UserRound size={15} />}
+            onSelect={() => {
+              onCloseMenu();
+              if (p.id !== profilesSnap.activeId) void switchProfile.mutateAsync(p.id);
+            }}
+          >
+            {p.name}
+          </MenuItem>
+        ))}
+        {profilesSnap.profiles.length < 8 && (
+          <MenuItem
+            icon={<Plus size={15} />}
+            onSelect={() => {
+              onCloseMenu();
+              setCreatingProfile(true);
+            }}
+          >
+            New Profile…
+          </MenuItem>
+        )}
+      </>
+    );
+  };
 
   if (status.state !== 'ready') return null;
   const { auth } = status;
@@ -77,16 +121,68 @@ export function AccountButton({
   if (!auth.browserSignedIn) {
     if (compact) {
       return (
-        <a
-          className="inline-flex h-7 items-center gap-1.5 rounded-pill border border-white/15 bg-white/10 px-2.5 type-callout-emphasized text-primary transition-colors hover:bg-white/15"
-          href={SIGN_IN_URL}
-          target="_blank"
-          rel="noreferrer"
-          title="Sign in with Google"
-        >
-          <GoogleIcon size={14} />
-          <span>Sign in</span>
-        </a>
+        <>
+          <div className="inline-flex items-center gap-1">
+            {desktop?.profiles && profilesSnap && (
+              <button
+                type="button"
+                className="inline-flex h-7 items-center gap-1 rounded-pill border border-white/12 bg-white/[0.06] px-2 type-callout-medium text-secondary transition-colors hover:bg-white/12 hover:text-primary"
+                aria-haspopup="menu"
+                aria-expanded={profileAnchor !== null}
+                title={`Active profile: ${activeProfile?.name ?? 'Main'} — click to switch`}
+                onClick={(e) => setProfileAnchor(profileAnchor ? null : e.currentTarget)}
+              >
+                <UserRound size={13} />
+                {profilesSnap.profiles.length > 1 && (
+                  <span className="max-w-[72px] truncate">{activeProfile?.name}</span>
+                )}
+              </button>
+            )}
+            <a
+              className="inline-flex h-7 items-center gap-1.5 rounded-pill border border-white/15 bg-white/10 px-2.5 type-callout-emphasized text-primary transition-colors hover:bg-white/15"
+              href={SIGN_IN_URL}
+              target="_blank"
+              rel="noreferrer"
+              title="Sign in with Google"
+            >
+              <GoogleIcon size={14} />
+              <span>Sign in</span>
+            </a>
+          </div>
+          {profileAnchor && profilesSnap && (
+            <Menu anchor={profileAnchor} placement={placement} onClose={closeProfileMenu} label="Profiles">
+              <MenuHeader>Profiles</MenuHeader>
+              {profilesSnap.profiles.map((p) => (
+                <MenuItem
+                  key={p.id}
+                  checked={p.id === profilesSnap.activeId}
+                  icon={<UserRound size={15} />}
+                  onSelect={() => {
+                    closeProfileMenu();
+                    if (p.id !== profilesSnap.activeId) void switchProfile.mutateAsync(p.id);
+                  }}
+                >
+                  {p.name}
+                </MenuItem>
+              ))}
+              {profilesSnap.profiles.length < 8 && (
+                <>
+                  <MenuSeparator />
+                  <MenuItem
+                    icon={<Plus size={15} />}
+                    onSelect={() => {
+                      closeProfileMenu();
+                      setCreatingProfile(true);
+                    }}
+                  >
+                    New Profile…
+                  </MenuItem>
+                </>
+              )}
+            </Menu>
+          )}
+          {creatingProfile && <CreateProfileDialog onClose={() => setCreatingProfile(false)} />}
+        </>
       );
     }
     return (
@@ -193,8 +289,10 @@ export function AccountButton({
           >
             Disconnect from BitChord
           </MenuItem>
+          {renderProfileMenuSection(close)}
         </Menu>
       )}
+      {creatingProfile && <CreateProfileDialog onClose={() => setCreatingProfile(false)} />}
     </>
   );
 }

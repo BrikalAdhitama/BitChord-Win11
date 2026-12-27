@@ -1,4 +1,4 @@
-import { app, BrowserWindow, session, shell } from 'electron';
+import { app, BrowserWindow, session, shell, type Session } from 'electron';
 
 /**
  * The app's built-in browser: sign-in windows for Google (YouTube Music),
@@ -74,7 +74,11 @@ const isGoogle = (url: string) => {
   }
 };
 
-export function openBrowserWindow(url: string, parent?: BrowserWindow | null): BrowserWindow {
+export function openBrowserWindow(
+  url: string,
+  parent?: BrowserWindow | null,
+  targetSession: Session = session.defaultSession,
+): BrowserWindow {
   const win = new BrowserWindow({
     width: 520,
     height: 760,
@@ -82,7 +86,7 @@ export function openBrowserWindow(url: string, parent?: BrowserWindow | null): B
     autoHideMenuBar: true,
     ...(parent && !parent.isDestroyed() ? { parent } : {}),
     webPreferences: {
-      session: session.defaultSession,
+      session: targetSession,
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
@@ -104,7 +108,7 @@ export function openBrowserWindow(url: string, parent?: BrowserWindow | null): B
   if (finish) {
     win.webContents.on('did-navigate', async (_event, landedOn) => {
       if (!finish.landed.test(landedOn)) return;
-      const [cookie] = await session.defaultSession.cookies.get(finish.cookie).catch(() => []);
+      const [cookie] = await targetSession.cookies.get(finish.cookie).catch(() => []);
       if (cookie && !win.isDestroyed()) win.close();
     });
   }

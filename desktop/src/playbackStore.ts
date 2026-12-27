@@ -1,6 +1,13 @@
 import { readConfigJson, writeConfigJson } from './appPaths';
+import { getActivePlaybackFileName } from './profiles';
 
-const PLAYBACK_FILE = 'playback.json';
+function playbackFile(): string {
+  try {
+    return getActivePlaybackFileName();
+  } catch {
+    return 'playback.json';
+  }
+}
 
 export interface SavedPlaybackTrack {
   videoId: string;
@@ -97,7 +104,7 @@ function normalize(raw: unknown): SavedPlayback | null {
 function load(): void {
   if (loaded) return;
   loaded = true;
-  cache = normalize(readConfigJson(PLAYBACK_FILE));
+  cache = normalize(readConfigJson(playbackFile()));
 }
 
 /** Returns the last saved playback state from config/playback.json, or null if none exists. */
@@ -135,7 +142,7 @@ export function playbackFlush(): void {
   }
   if (!dirty || !cache) return;
   dirty = false;
-  writeConfigJson(PLAYBACK_FILE, cache);
+  writeConfigJson(playbackFile(), cache);
 }
 
 function scheduleFlush(): void {

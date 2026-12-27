@@ -1,4 +1,4 @@
-import { ArrowUpRight, CircleArrowDown, ListMusic, Search, Settings, X } from 'lucide-react';
+import { ArrowUpRight, BarChart3, CircleArrowDown, ListMusic, Search, Settings, X } from 'lucide-react';
 import { useEffect, useState, type CSSProperties, type MouseEvent } from 'react';
 import { MdOutlineExtension } from 'react-icons/md';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
@@ -59,6 +59,10 @@ const LIBRARY_ICONS: Record<Exclude<LibrarySection, 'playlists'>, NavItem['Icon'
   'made-for-you': MadeForYouIcon,
 };
 
+function StatsNavIcon({ size = 18 }: NavIconProps) {
+  return <BarChart3 size={size} strokeWidth={1.85} />;
+}
+
 const LIBRARY: NavItem[] = [
   ...(Object.keys(LIBRARY_ICONS) as (keyof typeof LIBRARY_ICONS)[]).map((section) => ({
     to: `/library/${section}`,
@@ -66,9 +70,13 @@ const LIBRARY: NavItem[] = [
     Icon: LIBRARY_ICONS[section],
   })),
   { to: '/downloads', label: 'Downloads', Icon: DownloadsNavIcon },
+  { to: '/stats', label: 'Stats', Icon: StatsNavIcon },
 ];
 
-const DOWNLOADS_ONLY: NavItem[] = [{ to: '/downloads', label: 'Downloads', Icon: DownloadsNavIcon }];
+const DOWNLOADS_ONLY: NavItem[] = [
+  { to: '/downloads', label: 'Downloads', Icon: DownloadsNavIcon },
+  { to: '/stats', label: 'Stats', Icon: StatsNavIcon },
+];
 
 const isWinChrome = desktop?.platform === 'win32';
 

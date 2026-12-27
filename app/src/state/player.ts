@@ -30,6 +30,7 @@ import { toast } from '@/state/toast';
 import { equalPowerCrossfade } from '@/playback/equalPowerFade';
 import { hasLocalDownload } from '@/playback/downloadedStore';
 import { useKaraoke } from '@/playback/karaoke/store';
+import { useEqualizer } from '@/playback/equalizer';
 import { AUTOMIX_MODELS, ensureModels } from '@/playback/models';
 import { trackLog } from '@/playback/trackLog';
 import type { LoadedTrack, SourceMergeResult, StreamStats, TrackMeta, YouTubeEngine } from '@/playback/youtube/engine';
@@ -2480,6 +2481,9 @@ function bindElement(deck: Deck, n: number) {
   element.addEventListener('playing', () => {
     set('playing');
     if (graph && graph.ctx.state === 'suspended') void graph.ctx.resume();
+    if (useEqualizer.getState().enabled && !graph && inFront() && !remote() && !deck.engine.isExclusiveActive()) {
+      void ensureVisualizerAnalyser();
+    }
     if (inFront() && !remote() && automixDeferred) syncAutomix();
   });
   element.addEventListener('pause', () => {

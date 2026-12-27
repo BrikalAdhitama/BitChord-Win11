@@ -13,6 +13,7 @@ import { useYoutubePremium } from '@/playback/youtube/premium';
 import { useSignedIn } from '@/data/music/queries';
 import { Glyph, LinkRow } from './SettingsPage';
 import { CanvasToggle, DiscordIntegration, SpotifyIntegration, Toggle } from './IntegrationSettings';
+import { ProfilesSettingsSection } from '@/shell/ProfileSwitcher';
 import { settingsUi } from './settingsStyles';
 
 function youtubeText(auth: ReturnType<typeof useYtAuth>): string {
@@ -104,6 +105,7 @@ export default function AccountSettingsPage() {
           )}
           <CanvasToggle />
         </section>
+        <ProfilesSettingsSection />
       </div>
     </div>
   );

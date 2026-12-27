@@ -1,6 +1,7 @@
 import { app, session as electronSession, webContents, type Cookie as ElectronCookie, type Session } from 'electron';
 import { join } from 'node:path';
 import { OWN_REQUEST_HEADER, updateRules } from './dnr';
+import { getActiveProfileDir, getActiveSession } from './profiles';
 import { FileStorage } from './storage';
 
 /**
@@ -38,7 +39,7 @@ function host(): TabsHost {
 export const EXTENSION_ORIGIN = 'bitchord-extension://app';
 
 function appSession(): Session {
-  return electronSession.defaultSession;
+  return typeof app.getPath === 'function' ? getActiveSession() : electronSession.defaultSession;
 }
 
 // ---- fetch: Chromium's network stack, the app's cookies ------------------------
@@ -92,7 +93,7 @@ function watchCookies(): void {
 
 let storage: FileStorage | null = null;
 export function extensionStorage(): FileStorage {
-  storage ??= new FileStorage(join(app.getPath('userData'), 'bitchord-extension.json'));
+  storage ??= new FileStorage(join(getActiveProfileDir(), 'bitchord-extension.json'));
   return storage;
 }
 

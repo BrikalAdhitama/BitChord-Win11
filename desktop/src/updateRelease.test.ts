@@ -3,7 +3,7 @@ import { LATEST_RELEASE_API, isNewer, pickAsset, readRelease, tagNamesVersion } 
 
 const asset = (name: string, extra: Record<string, unknown> = {}) => ({
   name,
-  browser_download_url: `https://github.com/TeamBitChord/BitChord-PC/releases/download/v1.12/${name}`,
+  browser_download_url: `https://github.com/BrikalAdhitama/BitChord-Win11/releases/download/v1.13.0-win11/${name}`,
   state: 'uploaded',
   size: 100,
   digest: `sha256:${'a'.repeat(64)}`,
@@ -11,17 +11,17 @@ const asset = (name: string, extra: Record<string, unknown> = {}) => ({
 });
 
 const ASSETS = [
-  asset('BitChord-1.12.0-win-x64.exe'),
+  asset('BitChord-Win11-1.13.0-win-x64.exe'),
   asset('BitChord-1.12.0-mac-arm64.dmg'),
   asset('BitChord-1.12.0-mac-x64.dmg'),
   asset('BitChord-1.12.0-linux-x86_64.AppImage'),
   asset('BitChord-1.12.0-linux-amd64.deb'),
-  asset('SHA256SUMS'),
+  asset('SHA256SUMS.txt'),
 ];
 
 const release = (extra: Record<string, unknown> = {}) => ({
-  tag_name: 'v1.12',
-  html_url: 'https://github.com/TeamBitChord/BitChord-PC/releases/tag/v1.12',
+  tag_name: 'v1.13.0-win11',
+  html_url: 'https://github.com/BrikalAdhitama/BitChord-Win11/releases/tag/v1.13.0-win11',
   body: '## What’s new\n- Updates',
   draft: false,
   prerelease: false,
@@ -30,12 +30,14 @@ const release = (extra: Record<string, unknown> = {}) => ({
 });
 
 describe('updateRelease', () => {
-  it('reads releases from the BitChord-PC repository only', () => {
-    expect(LATEST_RELEASE_API).toBe('https://api.github.com/repos/TeamBitChord/BitChord-PC/releases/latest');
+  it('reads releases from the BitChord-Win11 repository only', () => {
+    expect(LATEST_RELEASE_API).toBe('https://api.github.com/repos/BrikalAdhitama/BitChord-Win11/releases/latest');
   });
 
-  it('compares versions numerically, padding missing parts', () => {
+  it('compares versions numerically, padding missing parts and treating -win11 as stable', () => {
     expect(isNewer('1.12', '1.11.0')).toBe(true);
+    expect(isNewer('1.13.0-win11', '1.12.0')).toBe(true);
+    expect(isNewer('1.13.0-win11', '1.13.0')).toBe(false);
     expect(isNewer('1.10', '1.9.0')).toBe(true);
     expect(isNewer('1.11', '1.11.0')).toBe(false);
     expect(isNewer('v1.11.1', '1.11.0')).toBe(true);
@@ -59,8 +61,8 @@ describe('updateRelease', () => {
   });
 
   it("picks this machine's installer", () => {
-    expect(pickAsset(ASSETS, 'nsis', 'x64')?.name).toBe('BitChord-1.12.0-win-x64.exe');
-    expect(pickAsset(ASSETS, 'nsis', 'arm64')?.name).toBe('BitChord-1.12.0-win-x64.exe');
+    expect(pickAsset(ASSETS, 'nsis', 'x64')?.name).toBe('BitChord-Win11-1.13.0-win-x64.exe');
+    expect(pickAsset(ASSETS, 'nsis', 'arm64')?.name).toBe('BitChord-Win11-1.13.0-win-x64.exe');
     expect(pickAsset(ASSETS, 'dmg', 'arm64')?.name).toBe('BitChord-1.12.0-mac-arm64.dmg');
     expect(pickAsset(ASSETS, 'dmg', 'x64')?.name).toBe('BitChord-1.12.0-mac-x64.dmg');
     expect(pickAsset(ASSETS, 'appimage', 'x64')?.name).toBe('BitChord-1.12.0-linux-x86_64.AppImage');
@@ -77,21 +79,21 @@ describe('updateRelease', () => {
 
   it('keeps the published digest and size, and skips assets still uploading', () => {
     expect(pickAsset(ASSETS, 'nsis', 'x64')).toMatchObject({ size: 100, sha256: 'a'.repeat(64) });
-    expect(pickAsset([asset('BitChord-1.12.0-win-x64.exe', { digest: 'nonsense' })], 'nsis', 'x64')?.sha256).toBeNull();
-    expect(pickAsset([asset('BitChord-1.12.0-win-x64.exe', { state: 'starter' })], 'nsis', 'x64')).toBeNull();
+    expect(pickAsset([asset('BitChord-Win11-1.13.0-win-x64.exe', { digest: 'nonsense' })], 'nsis', 'x64')?.sha256).toBeNull();
+    expect(pickAsset([asset('BitChord-Win11-1.13.0-win-x64.exe', { state: 'starter' })], 'nsis', 'x64')).toBeNull();
   });
 
   it('offers a newer release with its notes and installer', () => {
-    expect(readRelease(release(), '1.11.0', 'nsis', 'x64')).toEqual({
-      version: '1.12',
-      releaseUrl: 'https://github.com/TeamBitChord/BitChord-PC/releases/tag/v1.12',
+    expect(readRelease(release(), '1.12.0', 'nsis', 'x64')).toEqual({
+      version: '1.13.0-win11',
+      releaseUrl: 'https://github.com/BrikalAdhitama/BitChord-Win11/releases/tag/v1.13.0-win11',
       notes: '## What’s new\n- Updates',
-      asset: expect.objectContaining({ name: 'BitChord-1.12.0-win-x64.exe' }),
+      asset: expect.objectContaining({ name: 'BitChord-Win11-1.13.0-win-x64.exe' }),
     });
   });
 
   it('offers nothing for the same or an older version, a draft, a prerelease or a bad answer', () => {
-    expect(readRelease(release(), '1.12.0', 'nsis', 'x64')).toBeNull();
+    expect(readRelease(release(), '1.13.0', 'nsis', 'x64')).toBeNull();
     expect(readRelease(release({ tag_name: 'v1.10' }), '1.11.0', 'nsis', 'x64')).toBeNull();
     expect(readRelease(release({ draft: true }), '1.11.0', 'nsis', 'x64')).toBeNull();
     expect(readRelease(release({ prerelease: true }), '1.11.0', 'nsis', 'x64')).toBeNull();
@@ -101,8 +103,8 @@ describe('updateRelease', () => {
   });
 
   it('still offers a release without an installer for this machine, for its release page', () => {
-    const update = readRelease(release({ assets: [] }), '1.11.0', 'nsis', 'x64');
+    const update = readRelease(release({ assets: [] }), '1.12.0', 'nsis', 'x64');
     expect(update?.asset).toBeNull();
-    expect(update?.releaseUrl).toContain('TeamBitChord/BitChord-PC');
+    expect(update?.releaseUrl).toContain('BrikalAdhitama/BitChord-Win11');
   });
 });

@@ -1,6 +1,7 @@
 import { AutoDJ, type AutomixHost, type AutoDJSnapshot } from './engine/autodj';
 import { Deck } from './engine/deck';
 import type { TransitionPlan } from './engine/transition-scheduler';
+import { TenBandEqualizer, useEqualizer } from '../equalizer';
 
 export type { AutomixHost, AutoDJSnapshot, TransitionPlan };
 export type { MixWindow } from './engine/autodj';
@@ -22,9 +23,11 @@ export { AUTOMIX_BARS } from './choices';
 
 export interface AutomixGraph {
   ctx: AudioContext;
-  /** Unity-gain pre-master bus feeding both master volume and the real-time visualizer tap. */
+  /** Unity-gain pre-master bus feeding the 10-band equalizer. */
   preMaster: GainNode;
-  /** Real-time FFT analyser tapped pre-master so quiet playback stays responsive. */
+  /** Real-time 10-band parametric equalizer inserted pre-master. */
+  eq: TenBandEqualizer;
+  /** Real-time FFT analyser tapped post-EQ / pre-master so quiet playback and EQ tweaks stay responsive. */
   analyser: AnalyserNode;
   /** The user's volume and mute. */
   master: GainNode;
@@ -46,6 +49,7 @@ export function createAutomixGraph(
   const ctx = new AudioContext({ latencyHint: 'playback' });
   void ctx.resume();
   const preMaster = new GainNode(ctx, { gain: 1 });
+  const eq = new TenBandEqualizer(ctx);
   const master = new GainNode(ctx, { gain: 1 });
   const analyser = new AnalyserNode(ctx, {
     fftSize: 256,
@@ -53,10 +57,14 @@ export function createAutomixGraph(
     minDecibels: -82,
     maxDecibels: -14,
   });
-  preMaster.connect(master);
-  preMaster.connect(analyser);
+  eq.apply(useEqualizer.getState(), true);
+  useEqualizer.subscribe((state) => eq.apply(state, false));
+
+  preMaster.connect(eq.input);
+  eq.output.connect(master);
+  eq.output.connect(analyser);
   master.connect(ctx.destination);
   const decks = audios.map((audio, n) => new Deck(n === 0 ? 'A' : 'B', ctx, audio, preMaster));
   const dj = new AutoDJ({ ctx, ...host(decks) }, onUpdate);
-  return { ctx, preMaster, analyser, master, decks, dj };
+  return { ctx, preMaster, eq, analyser, master, decks, dj };
 }

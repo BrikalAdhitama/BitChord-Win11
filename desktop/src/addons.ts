@@ -585,7 +585,7 @@ export function createAddonMediaHandler(pageOrigin: string): (request: Request) 
   };
 }
 
-export function serveAddonMedia(pageOrigin: string): void {
+export function serveAddonMedia(pageOrigin: string, targetProtocol: Electron.Protocol = protocol): void {
   restoreSession();
-  protocol.handle(MEDIA_SCHEME, createAddonMediaHandler(pageOrigin));
+  targetProtocol.handle(MEDIA_SCHEME, createAddonMediaHandler(pageOrigin));
 }

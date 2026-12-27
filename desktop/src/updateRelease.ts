@@ -9,7 +9,7 @@
  * version numbers and never a desktop installer to update to.
  */
 
-export const UPDATE_REPO = 'TeamBitChord/BitChord-PC';
+export const UPDATE_REPO = 'BrikalAdhitama/BitChord-Win11';
 export const LATEST_RELEASE_API = `https://api.github.com/repos/${UPDATE_REPO}/releases/latest`;
 export const RELEASES_PAGE = `https://github.com/${UPDATE_REPO}/releases/latest`;
 
@@ -41,7 +41,8 @@ interface ParsedVersion {
 }
 
 function parseVersion(raw: string): ParsedVersion {
-  const value = raw.trim().replace(/^v/i, '');
+  // Treat edition suffixes like `-win11` as stable releases rather than pre-releases.
+  const value = raw.trim().replace(/^v/i, '').replace(/-win11$/i, '');
   const dash = value.indexOf('-');
   const base = dash >= 0 ? value.slice(0, dash) : value;
   return { parts: base.split('.').map((part) => Number.parseInt(part, 10) || 0), preRelease: dash >= 0 };

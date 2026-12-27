@@ -1,4 +1,4 @@
-import { session } from 'electron';
+import { session, type Session } from 'electron';
 import type { BridgeRequest } from '@bitchord/shared/bridge';
 
 /**
@@ -44,10 +44,10 @@ export function signOutOf(request: BridgeRequest): Service | null {
   return null;
 }
 
-/** Removes the service's cookies and site data from the app's session. */
-export async function forgetSession(service: Service): Promise<void> {
+/** Removes the service's cookies and site data from the active profile's session. */
+export async function forgetSession(service: Service, targetSession: Session = session.defaultSession): Promise<void> {
   const { cookieDomain, origins } = SITES[service];
-  const jar = session.defaultSession.cookies;
+  const jar = targetSession.cookies;
   const cookies = await jar.get({}).catch(() => []);
   await Promise.all(
     cookies
@@ -60,7 +60,7 @@ export async function forgetSession(service: Service): Promise<void> {
   );
   await Promise.all(
     origins.map((origin) =>
-      session.defaultSession
+      targetSession
         .clearStorageData({
           origin,
           storages: ['cookies', 'localstorage', 'indexdb', 'serviceworkers', 'cachestorage', 'filesystem'],

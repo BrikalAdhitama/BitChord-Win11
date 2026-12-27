@@ -20,6 +20,7 @@ import { useTurnOnAutomix } from '@/shell/AutomixWarning';
 import { BitPerfectMark } from '@/shell/QualityBadge';
 import { CROSSFADE_CHOICES, usePlayer } from '@/state/player';
 import { useKaraoke } from '@/playback/karaoke/store';
+import { EqualizerPanel } from '@/shell/EqualizerPanel';
 import { Toggle } from './IntegrationSettings';
 import { KaraokeToggle, ModelsRow } from './ModelSettings';
 import { settingsUi } from './settingsStyles';
@@ -126,7 +127,11 @@ export default function PlaybackSettingsPage() {
     <div className={settingsUi.centered}>
       <PageHeader title="Playback" back fallback="/settings" />
       <div className={settingsUi.body}>
-        <section className={settingsUi.group}>
+        <section className={`${settingsUi.group} mt-3`}>
+          <EqualizerPanel />
+        </section>
+
+        <section className={`${settingsUi.group} mt-3`}>
           <Toggle
             label="AutoPlay"
             detail="When the queue ends, keep playing similar music."

@@ -12,6 +12,8 @@ import { queryClient } from '@/lib/queryClient';
 export interface DesktopSettings {
   /** Closing the window keeps BitChord running in the system tray (the menu bar on macOS). */
   closeToTray: boolean;
+  /** Windows: show live song playback progress on the taskbar icon. */
+  taskbarProgress?: boolean;
   /** Experimental Windows WASAPI Exclusive direct pass-through for external DACs / speakers. */
   bitPerfectAudio?: boolean;
   /** Specific WASAPI endpoint id, or null for automatic external output selection. */
@@ -140,6 +142,34 @@ export interface Win11ThemeSnapshot {
   palette: Win11Palette;
 }
 
+export interface ProfileEntry {
+  id: string;
+  name: string;
+  createdAt: number;
+  isDefault?: boolean;
+}
+
+export interface ProfilesSnapshot {
+  activeId: string;
+  profiles: ProfileEntry[];
+}
+
+export interface PlayStatEvent {
+  videoId: string;
+  title: string;
+  artist: string;
+  album: string | null;
+  artworkUrl: string | null;
+  listenedSec: number;
+  durationSec: number;
+  timestampMs: number;
+}
+
+export interface StatsStoreData {
+  version: 1;
+  events: PlayStatEvent[];
+}
+
 interface DesktopWindow {
   state(): Promise<{ maximized: boolean; fullscreen: boolean }>;
   setFullScreen(on: boolean): Promise<boolean>;
@@ -258,6 +288,7 @@ interface DesktopApi {
     set(state: SavedPlayback): Promise<SavedPlayback | null>;
     saveNow(state: SavedPlayback): void;
     updateThumbar?(state: ThumbarState): void;
+    updateTaskbarProgress?(state: { ratio: number; mode: 'none' | 'normal' | 'paused' | 'indeterminate' }): void;
     onThumbarAction?(callback: (action: ThumbarAction) => void): () => void;
     updateTray?(state: TrayState): void;
     onTrayAction?(callback: (action: TrayAction) => void): () => void;
@@ -270,6 +301,18 @@ interface DesktopApi {
     setMode(mode: 'win11' | 'cover' | 'dark' | 'light' | 'system'): Promise<Win11ThemeSnapshot | null>;
     setCoverAccent?(accent: { iconTop: string; iconBottom: string; chromeBg: string } | null): Promise<void>;
     onChange(callback: (snapshot: Win11ThemeSnapshot) => void): () => void;
+  };
+  profiles?: {
+    list(): Promise<ProfilesSnapshot | null>;
+    create(name: string): Promise<ProfilesSnapshot | null>;
+    rename(id: string, name: string): Promise<ProfilesSnapshot | null>;
+    remove(id: string): Promise<ProfilesSnapshot | null>;
+    switch(id: string): Promise<boolean>;
+  };
+  stats?: {
+    get(): Promise<StatsStoreData | null>;
+    record(event: PlayStatEvent): Promise<boolean>;
+    clear(): Promise<boolean>;
   };
   window?: DesktopWindow;
   openExternal?(url: string): void;

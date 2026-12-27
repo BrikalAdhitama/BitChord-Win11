@@ -62,6 +62,8 @@ contextBridge.exposeInMainWorld('bitchordDesktop', {
       shuffle: boolean;
       repeat: 'off' | 'all' | 'one';
     }) => ipcRenderer.send('bitchord-playback:thumbar', state),
+    updateTaskbarProgress: (state: { ratio: number; mode: 'none' | 'normal' | 'paused' | 'indeterminate' }) =>
+      ipcRenderer.send('bitchord-playback:taskbar-progress', state),
     onThumbarAction: (callback: (action: 'toggleShuffle' | 'previous' | 'togglePlay' | 'next' | 'cycleRepeat') => void) => {
       const handler = (_event: unknown, action: 'toggleShuffle' | 'previous' | 'togglePlay' | 'next' | 'cycleRepeat') =>
         callback(action);
@@ -210,6 +212,18 @@ contextBridge.exposeInMainWorld('bitchordDesktop', {
       ipcRenderer.on('bitchord-theme:changed', handler);
       return () => ipcRenderer.removeListener('bitchord-theme:changed', handler);
     },
+  },
+  profiles: {
+    list: () => ipcRenderer.invoke('bitchord-profiles:list'),
+    create: (name: string) => ipcRenderer.invoke('bitchord-profiles:create', name),
+    rename: (id: string, name: string) => ipcRenderer.invoke('bitchord-profiles:rename', id, name),
+    remove: (id: string) => ipcRenderer.invoke('bitchord-profiles:remove', id),
+    switch: (id: string) => ipcRenderer.invoke('bitchord-profiles:switch', id),
+  },
+  stats: {
+    get: () => ipcRenderer.invoke('bitchord-stats:get'),
+    record: (event: unknown) => ipcRenderer.invoke('bitchord-stats:record', event),
+    clear: () => ipcRenderer.invoke('bitchord-stats:clear'),
   },
   window: {
     state: () => ipcRenderer.invoke('bitchord-window:state'),

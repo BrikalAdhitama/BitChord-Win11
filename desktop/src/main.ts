@@ -1,7 +1,7 @@
 // First: the `browser` global the extension's lib code expects.
 import { chromeUserAgent, EXTENSION_ORIGIN, extensionStorage, setTabsHost } from './browserShim';
 
-import { app, BrowserWindow, ipcMain, net, protocol, session } from 'electron';
+import { app, BrowserWindow, ipcMain, net, protocol, type Session } from 'electron';
 import { existsSync, statSync } from 'node:fs';
 import { join, normalize, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -40,6 +40,8 @@ import { serveConnect } from './connect/ipc';
 import { serveUpdates } from './updates';
 import { handleModelRequest, MODEL_SCHEME, serveModels } from './models';
 import { serveScrobbling } from './scrobble';
+import { getActiveSession, serveProfiles } from './profiles';
+import { flushStats, serveStats } from './statsStore';
 
 
 /**
@@ -147,8 +149,8 @@ function setWindowFullScreen(win: BrowserWindow, on: boolean): boolean {
 // ---- The site, from the app's own files ------------------------------------------
 
 /** app://bitchord/<path> → renderer/<path>; anything that isn't a file is the SPA's index.html. */
-function serveRenderer(): void {
-  protocol.handle(APP_SCHEME, (request) => {
+function serveRenderer(ses: Session): void {
+  ses.protocol.handle(APP_SCHEME, (request) => {
     const { pathname } = new URL(request.url);
     const relative = normalize(decodeURIComponent(pathname)).replace(/^[\\/]+/, '');
     let file = join(RENDERER_DIR, relative);
@@ -227,8 +229,8 @@ function deleteHeader(headers: Record<string, unknown>, name: string): void {
   for (const key of Object.keys(headers)) if (key.toLowerCase() === name) delete headers[key];
 }
 
-function installHeaderRules(): void {
-  installEngine(session.defaultSession, {
+function installHeaderRules(ses: Session): void {
+  installEngine(ses, {
     isAppContents: (id) => id !== undefined && mainWindow !== null && !mainWindow.isDestroyed() && mainWindow.webContents.id === id,
     appHost,
     // The party server accepts the browser origins it lists and native
@@ -291,12 +293,13 @@ const dispatch = createDispatcher({
 async function handleBridge(message: BridgeRequest): Promise<BridgeResponse> {
   const service = signOutOf(message);
   if (!service) return dispatch(message);
+  const ses = getActiveSession();
   if (service === 'discord') {
     const response = await dispatch(message);
-    await forgetSession('discord');
+    await forgetSession('discord', ses);
     return response;
   }
-  await forgetSession(service);
+  await forgetSession(service, ses);
   // Nothing is left to be connected to, so "connected" goes back to its
   // default: the next sign-in is used at once, with no extra Connect step.
   return dispatch({ ...message, params: { connected: true } } as BridgeRequest);
@@ -326,7 +329,7 @@ function serveBridge(): void {
 
   setTabsHost({
     async open(url) {
-      return openBrowserWindow(url, mainWindow).webContents.id;
+      return openBrowserWindow(url, mainWindow, getActiveSession()).webContents.id;
     },
     list: browserWindows,
     close: closeBrowserWindow,
@@ -362,6 +365,7 @@ function createMainWindow(): void {
     ...(process.platform === 'darwin' && { trafficLightPosition: { x: 18, y: 18 } }),
     icon: join(__dirname, '..', 'build', 'icon.png'),
     webPreferences: {
+      session: getActiveSession(),
       preload: join(__dirname, 'preload.cjs'),
       sandbox: true,
       contextIsolation: true,
@@ -404,14 +408,14 @@ function createMainWindow(): void {
 
   // Sign-ins open in the app's own browser; every other link in the system's.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (opensInApp(url)) openBrowserWindow(url, mainWindow);
+    if (opensInApp(url)) openBrowserWindow(url, mainWindow, getActiveSession());
     else openExternally(url);
     return { action: 'deny' };
   });
   mainWindow.webContents.on('will-navigate', (event, url) => {
     if (originOf(url) === PAGE_ORIGIN) return;
     event.preventDefault();
-    if (opensInApp(url)) openBrowserWindow(url, mainWindow);
+    if (opensInApp(url)) openBrowserWindow(url, mainWindow, getActiveSession());
     else openExternally(url);
   });
 
@@ -448,15 +452,20 @@ async function serveDesktopSettings(): Promise<void> {
   const update = await setUpTray(() => mainWindow, createMainWindow);
   const deviceHeading = detectDesktopLogHeading(app.getVersion());
   ipcMain.handle('bitchord-desktop:settings', (event) => (fromPage(event) ? settingsNow() : null));
-  ipcMain.handle('bitchord-desktop:set-settings', (event, change: unknown) =>
-    fromPage(event) && change && typeof change === 'object' ? update(change) : null,
-  );
+  ipcMain.handle('bitchord-desktop:set-settings', async (event, change: unknown) => {
+    if (!fromPage(event) || !change || typeof change !== 'object') return null;
+    const next = await update(change);
+    if (process.platform === 'win32' && next.taskbarProgress === false && mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.setProgressBar(-1);
+    }
+    return next;
+  });
   ipcMain.handle('bitchord-desktop:device-heading', (event) => (fromPage(event) ? deviceHeading : null));
 }
 
 /** Serves embedded cover art directly from downloaded audio files inside `BitChord/songs`. */
-function serveDownloadedCovers(): void {
-  protocol.handle(COVER_SCHEME, async (request) => {
+function serveDownloadedCovers(ses: Session): void {
+  ses.protocol.handle(COVER_SCHEME, async (request) => {
     try {
       const { pathname } = new URL(request.url);
       const rawName = decodeURIComponent(pathname.replace(/^\/+/, ''));
@@ -482,20 +491,31 @@ app.whenReady().then(async () => {
   } catch (error) {
     console.error('BitChord: failed creating app folders', error);
   }
-  serveRenderer();
-  serveAddonMedia(PAGE_ORIGIN);
-  serveDownloadedCovers();
-  protocol.handle(LOCAL_SCHEME, (request) => handleLocalAudioRequest(request));
-  protocol.handle(THUMB_SCHEME, (request) => handleLocalThumbRequest(request));
-  protocol.handle(MODEL_SCHEME, (request) => handleModelRequest(request));
-  installHeaderRules();
+  const activeSession = getActiveSession();
+  serveRenderer(activeSession);
+  serveAddonMedia(PAGE_ORIGIN, activeSession.protocol);
+  serveDownloadedCovers(activeSession);
+  activeSession.protocol.handle(LOCAL_SCHEME, (request) => handleLocalAudioRequest(request));
+  activeSession.protocol.handle(THUMB_SCHEME, (request) => handleLocalThumbRequest(request));
+  activeSession.protocol.handle(MODEL_SCHEME, (request) => handleModelRequest(request));
+  installHeaderRules(activeSession);
   serveBridge();
   await serveDesktopSettings();
   // Windows 11 live desktop accent theme & dynamic window/tray icon (win11Theme.ts).
   win11Theme = serveWin11Theme(() => mainWindow, fromPage, (icon) => setTrayIcon(icon));
+  // Multi-account isolated profile switcher (profiles.ts).
+  serveProfiles(fromPage, () => {
+    flushStats();
+    playbackFlush();
+    extensionStorage().flush();
+    flushDesktopSettings();
+    configFlush();
+  });
+  // Private local listening stats & Wrapped store (statsStore.ts).
+  serveStats(fromPage);
   // BitChord Connect: phones running BitChord on this network (connect/manager.ts).
   serveConnect(() => mainWindow, fromPage);
-  // Software updates from TeamBitChord/BitChord-PC's releases (updates.ts).
+  // Software updates from BrikalAdhitama/BitChord-Win11's releases (updates.ts).
   serveUpdates(() => mainWindow, fromPage);
   // Automix's and Karaoke's models, from the BitChord (Android) release on first use (models.ts).
   serveModels(() => mainWindow, fromPage);
@@ -537,10 +557,30 @@ app.whenReady().then(async () => {
     if (fromPage(event)) playbackSaveNow(state);
   });
 
-  // Windows taskbar hover controls (Previous / Play-Pause / Next).
+  // Windows taskbar hover controls (Previous / Play-Pause / Next) & live progress bar.
   thumbar = setUpThumbar(() => mainWindow);
   ipcMain.on('bitchord-playback:thumbar', (event, state: unknown) => {
     if (fromPage(event)) thumbar?.update(state);
+  });
+  ipcMain.on('bitchord-playback:taskbar-progress', (event, raw: unknown) => {
+    if (!fromPage(event) || process.platform !== 'win32' || !mainWindow || mainWindow.isDestroyed()) return;
+    if (settingsNow().taskbarProgress === false) {
+      mainWindow.setProgressBar(-1);
+      return;
+    }
+    if (!raw || typeof raw !== 'object') return;
+    const { ratio, mode } = raw as { ratio?: unknown; mode?: unknown };
+    if (mode === 'none') {
+      mainWindow.setProgressBar(-1);
+      return;
+    }
+    if (mode === 'indeterminate') {
+      mainWindow.setProgressBar(2, { mode: 'indeterminate' });
+      return;
+    }
+    const clamped = typeof ratio === 'number' && Number.isFinite(ratio) ? Math.max(0, Math.min(1, ratio)) : -1;
+    if (clamped < 0) mainWindow.setProgressBar(-1);
+    else mainWindow.setProgressBar(clamped, { mode: mode === 'paused' ? 'paused' : 'normal' });
   });
   ipcMain.on('bitchord-playback:tray', (event, state: unknown) => {
     if (fromPage(event)) updateTrayPlayback(state);
@@ -632,6 +672,7 @@ app.on('before-quit', () => {
   win11Theme?.dispose();
   disposeExclusiveSync();
   thumbar?.dispose();
+  flushStats();
   playbackFlush();
   extensionStorage().flush();
   flushDesktopSettings();

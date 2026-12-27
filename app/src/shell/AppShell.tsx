@@ -13,7 +13,9 @@ import { desktop } from '@/desktop';
 import { useExtension } from '@/extension/useExtension';
 import { isMobileBrowser } from '@/lib/platform';
 import { startWin11ThemeSync, useUi } from '@/state/ui';
+import { startListeningStatsTracker } from '@/playback/listeningStats';
 import { startCoverThemeSync } from './coverThemeSync';
+import { startTaskbarProgressSync } from './taskbarProgressSync';
 import { startConfigSync } from '@/desktopConfigSync';
 import { useDesktopPlaybackSync } from '@/desktopPlaybackSync';
 import { useKeyboardShortcuts } from './useKeyboardShortcuts';
@@ -69,6 +71,10 @@ export function AppShell() {
   useEffect(() => startWin11ThemeSync(), []);
   // Adaptive Cover Art theme mode: matte palette & icon sync from playing artwork.
   useEffect(() => startCoverThemeSync(), []);
+  // Windows taskbar live song playback progress bar.
+  useEffect(() => startTaskbarProgressSync(), []);
+  // Local private listening statistics & Wrapped tracker.
+  useEffect(() => startListeningStatsTracker(), []);
   // Desktop app: BitChord Connect, phones running BitChord on this network.
   useEffect(() => startConnect(), []);
   // Desktop app: persist & restore last played track + timestamp (local or YouTube account).
