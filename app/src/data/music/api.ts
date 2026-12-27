@@ -496,42 +496,54 @@ export async function fetchAudioVersion(videoId: string): Promise<Track | null> 
   const yt = await getMusicClient();
 
   // 1. The paired version (YouTube's own Song/Video switch).
+  let selfTrack: Track | null = null;
+  let selfIsVideo: boolean | null = null;
   try {
     const panel = await yt.music.getUpNext(videoId, true);
     const row = (panel.contents as unknown as Raw[]).find((raw) => panelCuts(raw).some((cut) => cut.video_id === videoId));
-    const cut = row ? panelCandidate(row, false) : null;
-    if (cut && cut.track.videoId !== videoId && !cut.isVideo) return cut.track;
+    if (row) {
+      const audioCut = panelCandidate(row, false);
+      if (audioCut && !audioCut.isVideo) {
+        // Already playing a catalogue audio song — never search for a replacement.
+        if (audioCut.track.videoId === videoId) return null;
+        return audioCut.track;
+      }
+      const videoCut = panelCandidate(row, true);
+      if (videoCut) {
+        selfTrack = videoCut.track;
+        selfIsVideo = videoCut.isVideo;
+      }
+    }
   } catch {
     // Fall through to the search.
   }
 
-  // 2. Search fallback: ask YouTube Music for songs matching this recording.
-  // The video's own metadata is the query; every candidate is audio-only
-  // (searchSongs filters to type 'song').
+  // 2. Search fallback: ask YouTube Music for songs matching this video recording.
+  // Only runs for actual videos that had no official YouTube Song/Video pair.
   try {
-    // Recover the video's metadata from its watch-queue entry (automix off,
-    // which still names the title and artists).
-    const panel = await yt.music.getUpNext(videoId, false);
-    const row = (panel.contents as unknown as Raw[]).find((raw) => panelCuts(raw).some((cut) => cut.video_id === videoId));
-    const videoTrack = row ? panelCandidate(row, true)?.track : null;
-    const seed: Track = videoTrack ?? {
-      videoId,
-      title: '',
-      artists: [],
-      album: null,
-      durationSec: null,
-      explicit: false,
-      thumbnail: null,
-      index: null,
-      plays: null,
-    };
-    if (!seed.title) return null;
+    if (!selfTrack) {
+      const panel = await yt.music.getUpNext(videoId, false);
+      const row = (panel.contents as unknown as Raw[]).find((raw) => panelCuts(raw).some((cut) => cut.video_id === videoId));
+      const audioCut = row ? panelCandidate(row, false) : null;
+      if (audioCut && !audioCut.isVideo) {
+        if (audioCut.track.videoId === videoId) return null;
+        return audioCut.track;
+      }
+      const videoCut = row ? panelCandidate(row, true) : null;
+      selfTrack = videoCut?.track ?? null;
+      selfIsVideo = videoCut?.isVideo ?? null;
+    }
+
+    if (!selfTrack || !selfTrack.title || selfIsVideo === false) return null;
+    const artist = selfTrack.artists.map((a) => a.name).join(', ').trim();
+    // Without an artist to hold a match to, title-only search lands on unrelated covers/tracks.
+    if (!artist) return null;
 
     const target: MatchTarget = {
-      title: seed.title,
-      artist: seed.artists.map((a) => a.name).join(', '),
-      durationSec: seed.durationSec,
-      album: seed.album?.name ?? null,
+      title: selfTrack.title,
+      artist,
+      durationSec: selfTrack.durationSec,
+      album: selfTrack.album?.name ?? null,
       isVideo: true,
     };
     const queriesList = queries(target);
@@ -548,7 +560,9 @@ export async function fetchAudioVersion(videoId: string): Promise<Track | null> 
       if (match) {
         const idx = candObjs.indexOf(match);
         const found = idx >= 0 ? candidates[idx] : undefined;
-        if (found && found.videoId !== videoId) return found;
+        // If the best match is already this exact track, stop rather than trying weaker queries.
+        if (!found || found.videoId === videoId) return null;
+        return found;
       }
     }
   } catch {

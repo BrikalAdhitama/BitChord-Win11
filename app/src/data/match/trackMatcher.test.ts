@@ -167,4 +167,15 @@ describe('Latin accents (TrackMatcherAccentsTest)', () => {
   it('keeps the marks of other scripts', () => {
     expect(foldLatin('दिल')).not.toBe(foldLatin('दल'));
   });
+
+  it('refuses uncredited candidates when matching a video with a known artist', () => {
+    const uncredited = song('Kings & Queens', '', '2:40', 'KIZZT');
+    const credited = song('Kings & Queens', 'Ava Max', '2:43', 'Heaven & Hell');
+    expect(
+      best([uncredited], { title: 'Kings & Queens', artist: 'Ava Max', durationSec: 162, isVideo: true }),
+    ).toBeNull();
+    expect(
+      best([uncredited, credited], { title: 'Kings & Queens', artist: 'Ava Max', durationSec: 162, isVideo: true }),
+    ).toBe(credited);
+  });
 });

@@ -760,6 +760,11 @@ function convertMusicOnly(at: number): Promise<void> {
   }
   const entry = usePlayer.getState().queue[at];
   if (!entry) return Promise.resolve();
+  // Already known from YouTube Music metadata to be a catalogue audio song.
+  if (entry.track.video === false) {
+    musicOnlyAnswered.add(entry.track.videoId);
+    return Promise.resolve();
+  }
   if (musicOnlyAnswered.has(entry.track.videoId)) {
     console.warn('[music-only] already answered', entry.track.videoId);
     return Promise.resolve();

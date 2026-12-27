@@ -9,7 +9,7 @@
 
 ### Custom Matte Windows 11 Desktop YouTube Music Client by **[BrikalAdhitama](https://github.com/BrikalAdhitama)**
 
-Built on top of official **[TeamBitChord/BitChord-PC](https://github.com/TeamBitChord/BitChord-PC)** (`v1.12.0` base → **Win11 Edition `v1.14.0`**)
+Built on top of official **[TeamBitChord/BitChord-PC](https://github.com/TeamBitChord/BitChord-PC)** (`v1.12.0` base → **Win11 Edition `v1.14.1`**)
 
 <br/>
 
@@ -52,7 +52,7 @@ Everything from **BitChord PC v1.12.0** (Karaoke Mode for every song, Automix DJ
 
 Grab the latest Windows x64 NSIS installer from [**Releases**](https://github.com/BrikalAdhitama/BitChord-Win11/releases):
 
-- **Windows (x64):** `BitChord-Win11-1.14.0-win-x64.exe`
+- **Windows (x64):** `BitChord-Win11-1.14.1-win-x64.exe`
 - **Checksums:** `SHA256SUMS.txt`
 
 > [!NOTE]
