@@ -52,6 +52,7 @@ export interface MiniPlayerTheme {
   textPrimary: string;
   textSecondary: string;
   lightMode: boolean;
+  glassy: boolean;
 }
 
 export interface MiniPlayerState {
@@ -92,6 +93,7 @@ export const DEFAULT_MINI_THEME: MiniPlayerTheme = {
   textPrimary: 'rgba(255, 255, 255, 0.94)',
   textSecondary: 'rgba(255, 255, 255, 0.62)',
   lightMode: false,
+  glassy: false,
 };
 
 export const DEFAULT_MINI_STATE: MiniPlayerState = {
@@ -134,6 +136,7 @@ export function normalizeMiniPlayerTheme(raw: unknown, fallback: MiniPlayerTheme
     textPrimary: cleanString(t.textPrimary, fallback.textPrimary) ?? fallback.textPrimary,
     textSecondary: cleanString(t.textSecondary, fallback.textSecondary) ?? fallback.textSecondary,
     lightMode: typeof t.lightMode === 'boolean' ? t.lightMode : fallback.lightMode,
+    glassy: typeof t.glassy === 'boolean' ? t.glassy : fallback.glassy,
   };
 }
 

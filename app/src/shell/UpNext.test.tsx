@@ -5,6 +5,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { QueueEntry } from '@/playback/queue/timeline';
 import { usePlayer } from '@/state/player';
+import { useUi } from '@/state/ui';
 import { UpNext } from './UpNext';
 
 /** UpNext reads desktop settings through react-query (the Bit-Perfect bypass). */
@@ -141,5 +142,23 @@ describe('UpNext fullscreen pill scrollbar', () => {
   it('keeps the side panel scrollbar behavior untouched', () => {
     act(() => root.render(withQuery(<UpNext sidePanel />)));
     expect(host.querySelector('[data-fs-scrollbar-track]')).toBeNull();
+  });
+
+  it('switches Up Next controls cleanly between matte Simple and unified liquid-glass Glassy', () => {
+    useUi.setState({ fullScreenTheme: 'simple' });
+    act(() => root.render(withQuery(<UpNext />)));
+    const autoPlaySimple = host.querySelector<HTMLButtonElement>('button[aria-label="AutoPlay"]')!;
+    const moreSimple = host.querySelector<HTMLButtonElement>('button[aria-label="Playback options"]')!;
+    expect(autoPlaySimple.className).not.toContain('liquid-glass');
+    expect(moreSimple.className).not.toContain('liquid-glass');
+
+    useUi.setState({ fullScreenTheme: 'glassy' });
+    act(() => root.render(withQuery(<UpNext />)));
+    const autoPlayGlassy = host.querySelector<HTMLButtonElement>('button[aria-label="AutoPlay"]')!;
+    const moreGlassy = host.querySelector<HTMLButtonElement>('button[aria-label="Playback options"]')!;
+    expect(autoPlayGlassy.className).toContain('liquid-glass');
+    expect(moreGlassy.className).toContain('liquid-glass');
+
+    useUi.setState({ fullScreenTheme: 'simple' });
   });
 });

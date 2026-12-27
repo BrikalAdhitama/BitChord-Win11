@@ -63,7 +63,7 @@
         transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
       }
 
-      /* Subtle matte top-accent tint — never blurry glass */
+      /* Subtle matte top-accent tint in Simple mode; unified liquid glass when Glassy mode is active */
       .card::before {
         content: '';
         position: absolute;
@@ -76,6 +76,41 @@
         );
         pointer-events: none;
         transition: background 0.3s ease;
+      }
+
+      .card.glassy {
+        background: color-mix(in srgb, var(--mini-bg) 72%, rgba(255, 255, 255, 0.1));
+        border-color: rgba(255, 255, 255, 0.24);
+        box-shadow:
+          0 12px 30px rgba(0, 0, 0, 0.48),
+          0 2px 8px rgba(0, 0, 0, 0.28),
+          inset 0 1px 0 rgba(255, 255, 255, 0.4),
+          inset 0 -0.5px 0 rgba(0, 0, 0, 0.16);
+      }
+
+      .card.glassy.light {
+        background: color-mix(in srgb, var(--mini-bg) 74%, rgba(255, 255, 255, 0.22));
+        border-color: rgba(255, 255, 255, 0.55);
+      }
+
+      .card.glassy::before {
+        background:
+          linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 44%, transparent 72%),
+          radial-gradient(120% 70% at 50% -20%, rgba(var(--mini-accent-rgb), 0.22), transparent 62%);
+      }
+
+      .card.glassy .play-btn,
+      .card.glassy .brand-pill {
+        background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.04) 55%, transparent);
+        border-color: rgba(255, 255, 255, 0.28);
+        box-shadow:
+          inset 0 0.5px 0 rgba(255, 255, 255, 0.42),
+          0 4px 12px rgba(0, 0, 0, 0.25);
+      }
+
+      .card.glassy .micro-btn.active {
+        background: rgba(255, 255, 255, 0.16);
+        box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.35);
       }
 
       .top-row {
@@ -683,6 +718,8 @@
         root.style.setProperty('--mini-text-secondary', t.textSecondary);
         root.style.setProperty('--mini-track', t.lightMode ? 'rgba(0, 0, 0, 0.12)' : 'rgba(255, 255, 255, 0.14)');
         root.style.setProperty('--mini-hover', t.lightMode ? 'rgba(0, 0, 0, 0.07)' : 'rgba(255, 255, 255, 0.09)');
+        card.classList.toggle('glassy', Boolean(t.glassy));
+        card.classList.toggle('light', Boolean(t.lightMode));
       }
 
       function renderProgress() {

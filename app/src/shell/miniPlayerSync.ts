@@ -5,6 +5,7 @@ import { useUi } from '@/state/ui';
 
 function resolveMiniTheme(): MiniPlayerThemePayload {
   const ui = useUi.getState();
+  const glassy = ui.fullScreenTheme === 'glassy';
   const activePalette =
     ui.theme === 'cover' ? (ui.coverPalette ?? ui.win11Palette) : ui.theme === 'win11' ? ui.win11Palette : null;
 
@@ -19,6 +20,7 @@ function resolveMiniTheme(): MiniPlayerThemePayload {
       textPrimary: 'rgba(255, 255, 255, 0.94)',
       textSecondary: 'rgba(255, 255, 255, 0.62)',
       lightMode: false,
+      glassy,
     };
   }
 
@@ -34,6 +36,7 @@ function resolveMiniTheme(): MiniPlayerThemePayload {
       textPrimary: 'rgba(0, 0, 0, 0.88)',
       textSecondary: 'rgba(0, 0, 0, 0.56)',
       lightMode: true,
+      glassy,
     };
   }
 
@@ -47,6 +50,7 @@ function resolveMiniTheme(): MiniPlayerThemePayload {
     textPrimary: 'rgba(255, 255, 255, 0.94)',
     textSecondary: 'rgba(255, 255, 255, 0.62)',
     lightMode: false,
+    glassy,
   };
 }
 
@@ -164,7 +168,12 @@ export function startMiniPlayerSync(): () => void {
   });
 
   const offUi = useUi.subscribe((s, prev) => {
-    if (s.theme !== prev.theme || s.win11Palette !== prev.win11Palette || s.coverPalette !== prev.coverPalette) {
+    if (
+      s.theme !== prev.theme ||
+      s.fullScreenTheme !== prev.fullScreenTheme ||
+      s.win11Palette !== prev.win11Palette ||
+      s.coverPalette !== prev.coverPalette
+    ) {
       push();
     }
   });

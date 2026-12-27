@@ -173,7 +173,7 @@ const toggle = `${transportButton} size-9 text-[#ffffff99] aria-pressed:bg-[#fff
 const skip = `${transportButton} size-12 text-white`;
 
 /** Shuffle, previous, play/pause, next, repeat. Supports compact artwork-overlay mode. */
-function Transport({ compact = false }: { compact?: boolean }) {
+function Transport({ compact = false, glassy = false }: { compact?: boolean; glassy?: boolean }) {
   const hasTrack = usePlayer((s) => s.nowPlaying !== null);
   const playing = usePlayer((s) => s.status === 'playing');
   const statusLoading = usePlayer((s) => s.status === 'loading' || s.status === 'buffering');
@@ -188,33 +188,48 @@ function Transport({ compact = false }: { compact?: boolean }) {
   const [repeatPulse, setRepeatPulse] = useState(0);
   const { togglePlay, next, previous, toggleShuffle, cycleRepeat } = usePlayer.getState();
 
+  const toggleClass = (pressed: boolean) =>
+    glassy
+      ? pressed
+        ? 'liquid-glass relative grid size-9 place-items-center rounded-full bg-white/22 text-white transition-[background-color,scale,opacity] duration-150 enabled:hover:bg-white/28 enabled:active:scale-90'
+        : 'grid size-9 place-items-center rounded-full text-[#ffffffa6] transition-[background-color,color,scale,opacity] duration-150 enabled:hover:bg-white/14 enabled:hover:text-white enabled:active:scale-90'
+      : toggle;
+  const skipClass = (sizeClass: string) =>
+    glassy
+      ? `grid ${sizeClass} place-items-center rounded-full text-white transition-[background-color,scale,opacity] duration-150 enabled:hover:bg-white/14 enabled:active:scale-90 disabled:opacity-35`
+      : `${transportButton} ${sizeClass} text-white`;
+  const playClass = (sizeClass: string) =>
+    glassy
+      ? `liquid-glass relative grid ${sizeClass} place-items-center rounded-full text-white transition-[background-color,scale,opacity] duration-150 enabled:hover:bg-white/20 enabled:active:scale-90 disabled:opacity-35`
+      : `${transportButton} ${sizeClass} text-white`;
+
   if (compact) {
     return (
       <div className="mt-1 flex items-center justify-center gap-3.5">
         <button
-          className={toggle}
+          className={toggleClass(shuffle)}
           aria-label="Shuffle"
           aria-pressed={shuffle}
           onClick={() => (setShufflePulse((n) => n + 1), toggleShuffle())}
         >
           <ShuffleIcon size={22} pulse={shufflePulse} />
         </button>
-        <button className={`${transportButton} size-10 text-white`} disabled={!hasTrack} aria-label="Previous" onClick={previous}>
+        <button className={skipClass('size-10')} disabled={!hasTrack} aria-label="Previous" onClick={previous}>
           <BackwardIcon size={30} pulse={prevPulse} />
         </button>
         <button
-          className={`${transportButton} size-12 text-white`}
+          className={playClass('size-12')}
           disabled={!hasTrack}
           aria-label={loading ? 'Loading' : playing ? 'Pause' : 'Play'}
           onClick={togglePlay}
         >
           {loading ? <PillLoader size={24} /> : <PlayPauseIcon playing={playing} size={38} />}
         </button>
-        <button className={`${transportButton} size-10 text-white`} disabled={!hasTrack || !hasNext} aria-label="Next" onClick={next}>
+        <button className={skipClass('size-10')} disabled={!hasTrack || !hasNext} aria-label="Next" onClick={next}>
           <ForwardIcon size={30} pulse={nextPulse} />
         </button>
         <button
-          className={toggle}
+          className={toggleClass(repeat !== 'off')}
           aria-label={repeat === 'one' ? 'Repeat one' : repeat === 'all' ? 'Repeat all' : 'Repeat'}
           aria-pressed={repeat !== 'off'}
           onClick={() => (setRepeatPulse((n) => n + 1), cycleRepeat())}
@@ -228,7 +243,7 @@ function Transport({ compact = false }: { compact?: boolean }) {
   return (
     <div className="flex h-14 w-full items-center justify-between">
       <button
-        className={toggle}
+        className={toggleClass(shuffle)}
         aria-label="Shuffle"
         aria-pressed={shuffle}
         onClick={() => (setShufflePulse((n) => n + 1), toggleShuffle())}
@@ -236,7 +251,7 @@ function Transport({ compact = false }: { compact?: boolean }) {
         <ShuffleIcon size={28} pulse={shufflePulse} />
       </button>
       <button
-        className={skip}
+        className={glassy ? skipClass('size-12') : skip}
         disabled={!hasTrack}
         aria-label="Previous"
         onClick={previous}
@@ -244,7 +259,7 @@ function Transport({ compact = false }: { compact?: boolean }) {
         <BackwardIcon size={40} pulse={prevPulse} />
       </button>
       <button
-        className={`${transportButton} size-15 text-white`}
+        className={playClass('size-15')}
         disabled={!hasTrack}
         aria-label={loading ? 'Loading' : playing ? 'Pause' : 'Play'}
         onClick={togglePlay}
@@ -252,7 +267,7 @@ function Transport({ compact = false }: { compact?: boolean }) {
         {loading ? <PillLoader size={30} /> : <PlayPauseIcon playing={playing} size={50} />}
       </button>
       <button
-        className={skip}
+        className={glassy ? skipClass('size-12') : skip}
         disabled={!hasTrack || !hasNext}
         aria-label="Next"
         onClick={next}
@@ -260,7 +275,7 @@ function Transport({ compact = false }: { compact?: boolean }) {
         <ForwardIcon size={40} pulse={nextPulse} />
       </button>
       <button
-        className={toggle}
+        className={toggleClass(repeat !== 'off')}
         aria-label={repeat === 'one' ? 'Repeat one' : repeat === 'all' ? 'Repeat all' : 'Repeat'}
         aria-pressed={repeat !== 'off'}
         onClick={() => (setRepeatPulse((n) => n + 1), cycleRepeat())}
@@ -272,7 +287,7 @@ function Transport({ compact = false }: { compact?: boolean }) {
 }
 
 /** Inline horizontal volume slider shown inside the right Playback Controls panel. */
-function FullScreenVolumeBar() {
+function FullScreenVolumeBar({ glassy = false }: { glassy?: boolean }) {
   const volume = usePlayer((s) => s.volume);
   const muted = usePlayer((s) => s.muted);
   const setVolume = usePlayer((s) => s.setVolume);
@@ -295,9 +310,17 @@ function FullScreenVolumeBar() {
   }, []);
 
   return (
-    <div ref={wrapRef} data-no-drag className="mx-auto mt-4 flex w-[min(100%,340px)] items-center gap-2.5 text-[#ffffff80]">
+    <div
+      ref={wrapRef}
+      data-no-drag
+      className={
+        glassy
+          ? 'liquid-glass relative mx-auto mt-4 flex h-10 w-[min(100%,340px)] items-center gap-2.5 rounded-pill px-3 text-[#ffffffb3]'
+          : 'mx-auto mt-4 flex w-[min(100%,340px)] items-center gap-2.5 text-[#ffffff80]'
+      }
+    >
       <button
-        className="grid size-7 place-items-center rounded-full transition-colors hover:text-white"
+        className="relative z-1 grid size-7 place-items-center rounded-full transition-colors hover:bg-white/12 hover:text-white"
         aria-label={muted ? 'Unmute' : 'Mute'}
         aria-pressed={muted}
         onClick={toggleMute}
@@ -313,9 +336,9 @@ function FullScreenVolumeBar() {
         aria-label="Volume"
         style={{ '--fill': `${level * 100}%` } as CSSProperties}
         onChange={(e) => setVolume(Number(e.currentTarget.value))}
-        className="h-4 flex-1 cursor-pointer appearance-none border-0 bg-transparent p-0 outline-none [&::-moz-range-thumb]:size-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-white [&::-moz-range-track]:h-1.5 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-[linear-gradient(to_right,#ffffffd9_var(--fill),#ffffff2e_var(--fill))] [&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-[linear-gradient(to_right,#ffffffd9_var(--fill),#ffffff2e_var(--fill))] [&::-webkit-slider-thumb]:-mt-[3px] [&::-webkit-slider-thumb]:size-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-[0_1px_3px_#0006]"
+        className="relative z-1 h-4 flex-1 cursor-pointer appearance-none border-0 bg-transparent p-0 outline-none [&::-moz-range-thumb]:size-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-white [&::-moz-range-track]:h-1.5 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-[linear-gradient(to_right,#ffffffd9_var(--fill),#ffffff2e_var(--fill))] [&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-[linear-gradient(to_right,#ffffffd9_var(--fill),#ffffff2e_var(--fill))] [&::-webkit-slider-thumb]:-mt-[3px] [&::-webkit-slider-thumb]:size-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-[0_1px_3px_#0006]"
       />
-      <Volume2 size={17} className="shrink-0" aria-hidden="true" />
+      <Volume2 size={17} className="relative z-1 shrink-0" aria-hidden="true" />
     </div>
   );
 }
@@ -360,14 +383,14 @@ function BottomDock({
         : 'BitChord Desktop';
 
   const circleBtn = glassy
-    ? 'liquid-glass relative grid size-[38px] place-items-center rounded-full text-[#ffffffd9] transition-[background-color,color,scale] duration-150 hover:bg-white/16 hover:text-white active:scale-92 aria-pressed:bg-white/24 aria-pressed:text-white'
+    ? 'liquid-glass relative grid size-[38px] place-items-center rounded-full text-[#ffffffd9] transition-[background-color,color,scale] duration-150 hover:bg-white/18 hover:text-white active:scale-92 aria-pressed:bg-white/22 aria-pressed:text-white'
     : 'grid size-[38px] place-items-center rounded-full text-[#ffffffbf] transition-[background-color,color,scale] duration-150 hover:bg-[#ffffff1c] hover:text-white active:scale-92 aria-pressed:bg-[#ffffff33] aria-pressed:text-white aria-pressed:shadow-[inset_0_0_0_0.5px_#ffffff29]';
   const capsuleClass = glassy
     ? 'liquid-glass relative flex h-[42px] items-center overflow-hidden rounded-pill transition-all duration-200'
     : 'flex h-[42px] items-center overflow-hidden rounded-pill bg-[#ffffff1f] shadow-[inset_0_0_0_0.5px_#ffffff17] transition-all duration-200';
   const segDivider = glassy ? 'h-5 w-px bg-white/20' : 'h-full w-px bg-[#ffffff2e]';
   const segBtn = glassy
-    ? 'relative z-1 grid h-[42px] w-[62px] place-items-center text-[#ffffffd9] transition-[background-color,color] duration-150 hover:bg-white/14 hover:text-white aria-pressed:bg-white/22 aria-pressed:text-white'
+    ? 'relative z-1 grid h-[42px] w-[62px] place-items-center text-[#ffffffd9] transition-[background-color,color] duration-150 hover:bg-white/16 hover:text-white aria-pressed:bg-white/22 aria-pressed:text-white'
     : 'grid h-[42px] w-[62px] place-items-center text-[#ffffffcc] transition-[background-color,color] duration-150 hover:bg-[#ffffff17] hover:text-white aria-pressed:bg-[#ffffff26] aria-pressed:text-white';
 
   return (
@@ -993,12 +1016,13 @@ export function FullScreenPlayer() {
   const theater = video && !showQueue;
   // ...and hides the controls and the pointer while it plays undisturbed.
   const hidden = theater && playing && idle ? ' pointer-events-none opacity-0' : '';
-  const glassy = fullScreenTheme === 'glassy' && !theater;
+  const glassy = fullScreenTheme === 'glassy';
+  const glassyBackdrop = glassy && !theater;
   const chromeStyle = glassy
-    ? 'grid size-8 place-items-center rounded-full bg-white/10 text-secondary ring-1 ring-white/18 [backdrop-filter:blur(18px)_saturate(1.5)] shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition-[background-color,color] duration-100 ease-in hover:bg-white/18 hover:text-primary'
+    ? 'liquid-glass relative grid size-8 place-items-center rounded-full text-white/85 transition-[background-color,color] duration-150 hover:bg-white/18 hover:text-white aria-pressed:bg-white/22 aria-pressed:text-white'
     : chromeButton;
   const actionPillStyle = glassy
-    ? 'grid size-8 flex-none place-items-center rounded-full bg-white/12 text-primary ring-1 ring-white/20 [backdrop-filter:blur(18px)_saturate(1.5)] shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] hover:bg-white/20'
+    ? 'liquid-glass relative grid size-8 flex-none place-items-center rounded-full text-white transition-colors hover:bg-white/18'
     : 'grid size-8 flex-none place-items-center rounded-full bg-quinary text-primary hover:bg-quaternary';
   const corner = `absolute z-3 ${chromeStyle} transition-[background-color,color,opacity,right] duration-300 ease-panel${hidden}`;
   const showWindowFullScreen = Boolean(desktop?.window) || document.fullscreenEnabled;
@@ -1039,7 +1063,7 @@ export function FullScreenPlayer() {
             paused={isClosing}
             variant={fullScreenTheme}
           />
-          {nowPlaying.artworkUrl && !theater && !glassy && (
+          {nowPlaying.artworkUrl && !theater && !glassyBackdrop && (
             <div className="pointer-events-none absolute inset-0 -z-1 overflow-hidden" aria-hidden="true">
               <img
                 key={`blur-${nowPlaying.artworkUrl}`}
@@ -1127,7 +1151,7 @@ export function FullScreenPlayer() {
                   <Scrubber paused={isClosing} />
                 </div>
                 <div className="mx-auto mt-2 w-[min(100%,340px)]">
-                  <Transport />
+                  <Transport glassy={glassy} />
                 </div>
                 <div className="mt-1 flex justify-center">
                   <BottomDock panel={panel} onSelectPanel={selectWinPanel} glassy={glassy} />
@@ -1189,7 +1213,13 @@ export function FullScreenPlayer() {
 
                         {/* Hover controls right over the cover while Lyrics or Up Next occupies the right column */}
                         {column && (
-                          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col justify-end rounded-b-[10px] bg-[linear-gradient(to_top,rgb(0_0_0/0.84)_0%,rgb(0_0_0/0.5)_65%,transparent_100%)] p-4 pt-12 opacity-0 transition-opacity duration-200 group-hover/art:pointer-events-auto group-hover/art:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100">
+                          <div
+                            className={`pointer-events-none absolute inset-x-0 bottom-0 flex flex-col justify-end rounded-b-[10px] p-4 opacity-0 transition-opacity duration-200 group-hover/art:pointer-events-auto group-hover/art:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 ${
+                              glassy
+                                ? 'border-t border-white/16 bg-black/42 pt-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] [backdrop-filter:blur(22px)_saturate(170%)]'
+                                : 'bg-[linear-gradient(to_top,rgb(0_0_0/0.84)_0%,rgb(0_0_0/0.5)_65%,transparent_100%)] pt-12'
+                            }`}
+                          >
                             <div className="flex items-center gap-2.5">
                               <div className="flex min-w-0 flex-1 flex-col">
                                 <div className="flex min-w-0 items-center">
@@ -1208,20 +1238,28 @@ export function FullScreenPlayer() {
                               </div>
                               <FavoriteButton
                                 videoId={nowPlaying.videoId}
-                                className="grid size-8 flex-none place-items-center rounded-full bg-[#ffffff24] text-white hover:bg-[#ffffff38]"
+                                className={
+                                  glassy
+                                    ? 'liquid-glass relative grid size-8 flex-none place-items-center rounded-full text-white transition-colors hover:bg-white/20'
+                                    : 'grid size-8 flex-none place-items-center rounded-full bg-[#ffffff24] text-white hover:bg-[#ffffff38]'
+                                }
                                 size={16}
                               />
                               {track && (
                                 <TrackMenu
                                   track={track}
-                                  className="grid size-8 flex-none place-items-center rounded-full bg-[#ffffff24] text-white hover:bg-[#ffffff38]"
+                                  className={
+                                    glassy
+                                      ? 'liquid-glass relative grid size-8 flex-none place-items-center rounded-full text-white transition-colors hover:bg-white/20'
+                                      : 'grid size-8 flex-none place-items-center rounded-full bg-[#ffffff24] text-white hover:bg-[#ffffff38]'
+                                  }
                                   placement="above-end"
                                   variant="now-playing"
                                 />
                               )}
                             </div>
                             <Scrubber paused={isClosing} compact />
-                            <Transport compact />
+                            <Transport compact glassy={glassy} />
                           </div>
                         )}
                       </div>
@@ -1314,9 +1352,9 @@ export function FullScreenPlayer() {
                       <Scrubber paused={isClosing} />
                     </div>
                     <div className="mx-auto mt-[clamp(10px,2vh,20px)] w-[min(100%,340px)]">
-                      <Transport />
+                      <Transport glassy={glassy} />
                     </div>
-                    <FullScreenVolumeBar />
+                    <FullScreenVolumeBar glassy={glassy} />
                   </section>
                 )}
               </div>
@@ -1552,7 +1590,7 @@ export function FullScreenPlayer() {
               <Scrubber paused={isClosing} />
             </div>
             <div className="mx-auto mt-[clamp(8px,1.6vh,16px)] w-[min(100%,315px)]">
-              <Transport />
+              <Transport glassy={glassy} />
             </div>
           </div>
         </section>
