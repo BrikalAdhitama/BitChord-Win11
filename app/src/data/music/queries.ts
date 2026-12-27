@@ -18,6 +18,7 @@ import {
   fetchBrowse,
   fetchCategories,
   fetchExplore,
+  fetchFilteredSearch,
   fetchHome,
   fetchLibrary,
   fetchLibraryPlaylists,
@@ -32,6 +33,7 @@ import {
   removeFromPlaylist,
   removeFromHistory,
   type LikeStatus,
+  type MusicSearchFilter,
   type Paged,
 } from './api';
 import { isLibrarySection, LIKED_MUSIC_PLAYLIST, type LibrarySection } from './library';
@@ -53,6 +55,12 @@ export const categoriesQuery = () =>
   queryOptions({ queryKey: ['music', 'categories'], queryFn: fetchCategories, staleTime: 60 * 60_000 });
 export const searchQuery = (query: string) =>
   queryOptions({ queryKey: ['music', 'search', query], queryFn: () => fetchSearch(query), staleTime: STALE });
+export const filteredSearchQuery = (query: string, filter: Exclude<MusicSearchFilter, 'all'>) =>
+  queryOptions({
+    queryKey: ['music', 'search', filter, query],
+    queryFn: () => fetchFilteredSearch(query, filter),
+    staleTime: STALE,
+  });
 export const browseQuery = (link: BrowseLink) =>
   queryOptions({ queryKey: ['music', 'browse', link.browseId, link.params], queryFn: () => fetchBrowse(link), staleTime: STALE });
 
@@ -120,6 +128,13 @@ export function useCategories() {
 export function useSearch(query: string) {
   const { ready } = useYouTubeReady();
   return useQuery({ ...searchQuery(query), enabled: ready && query.trim().length > 0 });
+}
+export function useFilteredSearch(query: string, filter: Exclude<MusicSearchFilter, 'all'>, active = true) {
+  const { ready } = useYouTubeReady();
+  return useQuery({
+    ...filteredSearchQuery(query, filter),
+    enabled: ready && active && query.trim().length > 0,
+  });
 }
 export function useBrowse(link: BrowseLink) {
   const { ready } = useYouTubeReady();

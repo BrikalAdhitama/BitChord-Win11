@@ -10,6 +10,7 @@ import {
   mapBrowse,
   mapCategories,
   mapHomeResponse,
+  mapItem,
   mapPlaylist,
   mapPlaylistTracks,
   mapSearch,
@@ -85,9 +86,53 @@ export async function fetchCategories(): Promise<CategoryGroup[]> {
   return mapCategories(response.data);
 }
 
+export type MusicSearchFilter = 'all' | 'song' | 'video' | 'album' | 'artist' | 'playlist';
+
+function isMusicResultKind(kind: MusicItem['kind']): boolean {
+  return kind === 'song' || kind === 'video' || kind === 'artist' || kind === 'album' || kind === 'playlist';
+}
+
+function collectShelfItems(search: { contents?: readonly unknown[] | null }): MusicItem[] {
+  const out: MusicItem[] = [];
+  const seen = new Set<string>();
+  for (const section of (search.contents ?? []) as { contents?: readonly unknown[] }[]) {
+    for (const node of section.contents ?? []) {
+      const item = mapItem(node);
+      if (item && !seen.has(item.id)) {
+        seen.add(item.id);
+        out.push(item);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * YouTube Music overview search: preserves YouTube Music's own exact relevance ranking
+ * (including music videos, covers & live tracks that only exist as videos) while keeping
+ * non-music podcast episodes out.
+ */
 export async function fetchSearch(query: string): Promise<SearchResults> {
   const yt = await getMusicClient();
-  return mapSearch(await yt.music.search(query));
+  const mapped = mapSearch(await yt.music.search(query));
+  return {
+    ...mapped,
+    top: mapped.top.filter((item) => isMusicResultKind(item.kind)),
+  };
+}
+
+/** Filtered YouTube Music search (Songs, Videos, Albums, Artists, or Playlists). */
+export async function fetchFilteredSearch(
+  query: string,
+  filter: Exclude<MusicSearchFilter, 'all'>,
+): Promise<MusicItem[]> {
+  const yt = await getMusicClient();
+  const search = await yt.music.search(query, { type: filter });
+  const items = collectShelfItems(search);
+  if (filter === 'song' || filter === 'video') {
+    return items.filter((item) => item.kind === 'song' || item.kind === 'video');
+  }
+  return items.filter((item) => item.kind === filter);
 }
 
 /** YouTube Music's Songs shelf for [query]: what an import or a match is chosen from. */
@@ -115,7 +160,11 @@ export async function fetchWatchNext(videoId: string, signedIn: boolean): Promis
 
 export async function fetchSuggestions(input: string): Promise<Suggestions> {
   const yt = await getInnertube();
-  return mapSuggestions(await yt.music.getSearchSuggestions(input));
+  const mapped = mapSuggestions(await yt.music.getSearchSuggestions(input));
+  return {
+    queries: mapped.queries,
+    items: mapped.items.filter((item) => isMusicResultKind(item.kind)),
+  };
 }
 
 export async function fetchAlbum(id: string): Promise<AlbumPage> {

@@ -13,7 +13,8 @@ import { LYRIC_ORIGINS } from '../../extension/lib/lyricHosts';
 import { installRules } from '../../extension/lib/rules';
 import { installEngine, type RequestContext } from './dnr';
 import { releaseMemoryWhileHidden } from './memory';
-import { attachTrayWindow, closeToTray, flushDesktopSettings, onSessionEnd, resolveTrayRpc, settingsNow, setUpTray, updateTrayPlayback } from './tray';
+import { attachTrayWindow, closeToTray, flushDesktopSettings, onSessionEnd, resolveTrayRpc, setTrayIcon, settingsNow, setUpTray, updateTrayPlayback } from './tray';
+import { serveWin11Theme, type Win11ThemeController } from './win11Theme';
 import { setUpThumbar, type ThumbarController } from './thumbar';
 import { ensureAppFolders } from './appPaths';
 import { detectDesktopLogHeading } from './deviceInfo';
@@ -87,6 +88,10 @@ protocol.registerSchemesAsPrivileged([
   },
 ]);
 
+// Keep userData under "%APPDATA%/BitChord" (not "@bitchord/desktop") so sessions and internal offline cache stay unified.
+app.setName('BitChord');
+app.setPath('userData', join(app.getPath('appData'), 'BitChord'));
+
 // Sites see Chrome; Google's sign-in windows keep Electron's own agent (windows.ts).
 app.userAgentFallback = chromeUserAgent();
 
@@ -108,6 +113,36 @@ if (!app.requestSingleInstanceLock()) app.quit();
 
 let mainWindow: BrowserWindow | null = null;
 let thumbar: ThumbarController | null = null;
+let win11Theme: Win11ThemeController | null = null;
+let wasMaximizedBeforeFullScreen = false;
+
+/**
+ * Reliable OS full screen on Windows frameless windows: unmaximizing first
+ * ensures Windows DWM promotes the window above the taskbar (even when the
+ * taskbar is docked at top/bottom), and restores maximize cleanly on exit.
+ */
+function setWindowFullScreen(win: BrowserWindow, on: boolean): boolean {
+  if (win.isDestroyed()) return false;
+  if (on) {
+    if (win.isFullScreen()) return true;
+    win.setFullScreenable(true);
+    wasMaximizedBeforeFullScreen = win.isMaximized();
+    if (wasMaximizedBeforeFullScreen && process.platform === 'win32') {
+      win.unmaximize();
+    }
+    win.setFullScreen(true);
+    win.focus();
+    return win.isFullScreen();
+  }
+  if (!win.isFullScreen()) return false;
+  const restoreMax = wasMaximizedBeforeFullScreen;
+  wasMaximizedBeforeFullScreen = false;
+  win.setFullScreen(false);
+  if (restoreMax && process.platform === 'win32' && !win.isDestroyed()) {
+    win.maximize();
+  }
+  return win.isFullScreen();
+}
 
 // ---- The site, from the app's own files ------------------------------------------
 
@@ -338,6 +373,7 @@ function createMainWindow(): void {
   });
 
   mainWindow.once('ready-to-show', () => mainWindow?.show());
+  win11Theme?.applyToWindow(mainWindow);
   thumbar?.attach(mainWindow);
   attachTrayWindow(mainWindow);
 
@@ -357,6 +393,14 @@ function createMainWindow(): void {
   mainWindow.on('leave-full-screen', broadcastWindowState);
   mainWindow.on('maximize', broadcastWindowState);
   mainWindow.on('unmaximize', broadcastWindowState);
+
+  // Native F11 toggles true OS full screen above the Windows taskbar anywhere in the app.
+  mainWindow.webContents.on('before-input-event', (event, input) => {
+    if (input.type === 'keyDown' && input.key === 'F11' && !input.control && !input.alt && !input.meta && mainWindow) {
+      event.preventDefault();
+      setWindowFullScreen(mainWindow, !mainWindow.isFullScreen());
+    }
+  });
 
   // Sign-ins open in the app's own browser; every other link in the system's.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
@@ -447,6 +491,8 @@ app.whenReady().then(async () => {
   installHeaderRules();
   serveBridge();
   await serveDesktopSettings();
+  // Windows 11 live desktop accent theme & dynamic window/tray icon (win11Theme.ts).
+  win11Theme = serveWin11Theme(() => mainWindow, fromPage, (icon) => setTrayIcon(icon));
   // BitChord Connect: phones running BitChord on this network (connect/manager.ts).
   serveConnect(() => mainWindow, fromPage);
   // Software updates from TeamBitChord/BitChord-PC's releases (updates.ts).
@@ -511,8 +557,7 @@ app.whenReady().then(async () => {
   }));
   ipcMain.handle('bitchord-window:set-fullscreen', (event, on: unknown) => {
     if (!fromPage(event) || !mainWindow) return null;
-    mainWindow.setFullScreen(!!on);
-    return mainWindow.isFullScreen();
+    return setWindowFullScreen(mainWindow, !!on);
   });
 
   // Window control IPC for the frameless custom title bar.
@@ -521,7 +566,8 @@ app.whenReady().then(async () => {
   });
   ipcMain.on('window:maximize', (event) => {
     if (!fromPage(event) || !mainWindow) return;
-    if (mainWindow.isMaximized()) mainWindow.unmaximize();
+    if (mainWindow.isFullScreen()) setWindowFullScreen(mainWindow, false);
+    else if (mainWindow.isMaximized()) mainWindow.unmaximize();
     else mainWindow.maximize();
   });
   ipcMain.on('window:close', (event) => {
@@ -583,6 +629,7 @@ app.on('window-all-closed', () => {
 });
 
 app.on('before-quit', () => {
+  win11Theme?.dispose();
   disposeExclusiveSync();
   thumbar?.dispose();
   playbackFlush();

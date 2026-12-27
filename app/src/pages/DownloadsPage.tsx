@@ -3,7 +3,6 @@ import {
   Check,
   CheckSquare,
   Download,
-  FolderOpen,
   Headphones,
   LayoutGrid,
   List,
@@ -809,7 +808,7 @@ export default function DownloadsPage() {
           </div>
           <h2 className="type-title-2 text-primary">No Downloaded Songs</h2>
           <p className="mt-1.5 max-w-[420px] type-body text-secondary">
-            Download individual tracks from any ⋯ menu or save an entire album using Download all. Files land in Music/BitChord/songs.
+            Save individual tracks from any ⋯ menu or save an entire album using Download all for offline playback inside BitChord.
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <button
@@ -827,7 +826,7 @@ export default function DownloadsPage() {
                 className="inline-flex items-center gap-1.5 rounded-pill border-[0.75px] border-quaternary bg-quinary px-4 py-1.5 type-callout text-primary hover:bg-quaternary"
               >
                 <RefreshCw size={14} className={syncing ? 'animate-spin' : undefined} />
-                <span>Scan Folder</span>
+                <span>Refresh Offline Library</span>
               </button>
             )}
           </div>
@@ -1269,7 +1268,7 @@ export default function DownloadsPage() {
 
       {allEntries.length > 0 && (
         <footer className={detailFooter}>
-          <p>Stored locally in Music/BitChord</p>
+          <p>Saved in BitChord offline storage for in-app playback</p>
         </footer>
       )}
 
@@ -1313,18 +1312,7 @@ export default function DownloadsPage() {
                 void refreshDisk();
               }}
             >
-              Scan folder
-            </MenuItem>
-          )}
-          {desktop?.downloads?.reveal && (
-            <MenuItem
-              icon={<FolderOpen size={17} />}
-              onSelect={() => {
-                setMoreAnchor(null);
-                void desktop!.downloads!.reveal(null);
-              }}
-            >
-              Open Songs Folder
+              Refresh offline library
             </MenuItem>
           )}
           <MenuItem
@@ -1366,7 +1354,7 @@ export default function DownloadsPage() {
             );
           }}
         >
-          This deletes {allEntries.length} saved audio file{allEntries.length === 1 ? '' : 's'} along with downloaded lyrics and animated art sidecars from Music/BitChord.
+          This removes {allEntries.length} offline song{allEntries.length === 1 ? '' : 's'} along with cached lyrics and animated art from BitChord’s offline storage.
         </ConfirmDialog>
       )}
     </div>

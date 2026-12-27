@@ -5,9 +5,9 @@ import { dirname, join } from 'node:path';
 /** Dev builds (launched with --dev) get their own folder, so they never clobber a release install's data. */
 export const DEV = process.argv.includes('--dev');
 
-/** The app's own folder in the user's Music directory. */
+/** The app's internal offline storage inside Electron's userData directory (never the user's public Music folder). */
 export function appRoot(): string {
-  return join(app.getPath('music'), DEV ? 'BitChord-Dev' : 'BitChord');
+  return join(app.getPath('userData'), DEV ? 'offline-dev' : 'offline');
 }
 
 /** The subfolders created inside it on first run. */

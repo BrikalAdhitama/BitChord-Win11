@@ -62,6 +62,8 @@ function ConnectLinkRow() {
 const DESKTOP_DETAIL = desktop?.platform === 'darwin' ? 'Menu bar' : 'System tray';
 const DEVELOPER_HREF = 'https://github.com/kushagrasinghx';
 const DESKTOP_DEVELOPER_HREF = 'https://github.com/TeamBitChord/BitChord-PC/graphs/contributors';
+const WIN11_AUTHOR_HREF = 'https://github.com/BrikalAdhitama';
+const WIN11_REPO_HREF = 'https://github.com/BrikalAdhitama/BitChord-Win11';
 const COLOPHON_LINKS = [
   { label: 'GitHub', href: 'https://github.com/TeamBitChord/BitChord-PC' },
   { label: 'Developer', href: desktop || config.desktop ? DESKTOP_DEVELOPER_HREF : DEVELOPER_HREF },
@@ -197,7 +199,39 @@ export default function SettingsPage() {
                 </a>
               ))}
             </p>
-            <p>~YouTube Music &amp; Listen Together Backend</p>
+            <p className="mt-1 flex flex-wrap items-center justify-center gap-x-1.5">
+              <span>Win11 Edition by</span>
+              <a
+                href={WIN11_AUTHOR_HREF}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-key underline"
+                onClick={(e) => {
+                  if (desktop?.openExternal) {
+                    e.preventDefault();
+                    desktop.openExternal(WIN11_AUTHOR_HREF);
+                  }
+                }}
+              >
+                BrikalAdhitama
+              </a>
+              <span aria-hidden="true">·</span>
+              <a
+                href={WIN11_REPO_HREF}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-key underline"
+                onClick={(e) => {
+                  if (desktop?.openExternal) {
+                    e.preventDefault();
+                    desktop.openExternal(WIN11_REPO_HREF);
+                  }
+                }}
+              >
+                Win11 Repo
+              </a>
+            </p>
+            <p className="mt-0.5">~YouTube Music &amp; Listen Together Backend</p>
           </footer>
         )}
       </div>

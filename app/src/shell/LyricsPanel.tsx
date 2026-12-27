@@ -1,7 +1,7 @@
 // Registers <am-lyrics>.
 import '@uimaxbai/am-lyrics/am-lyrics.js';
 import { Check, ChevronDown, Languages, Minus, Settings2, Speech } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { PillLoader } from '@/components/PillLoader';
 import { useCanvas } from '@/data/spotify/canvas';
 import { desktop } from '@/desktop';
@@ -19,6 +19,7 @@ import {
 import { sourceById, type LyricsSourceId } from '@/lyrics/sources';
 import { useLyrics, useLyricsUi } from '@/lyrics/useLyrics';
 import { useIsDarkTheme } from '@/lib/usePageTint';
+import { useKaraoke } from '@/playback/karaoke/store';
 import { getAudio, getAudioOutputDelaySec, getPlayhead, isRemote, usePlayer } from '@/state/player';
 import { KaraokeControl, KaraokeNote } from './KaraokeControl';
 import { LyricsSettings } from './LyricsSettings';
@@ -533,8 +534,8 @@ function useUngranted(): string[] {
 
 const NO_STATES: Partial<Record<LyricsSourceId, SourceState>> = {};
 
-/** The desktop window controls take the top 44px on Windows and Linux; keep the picker clear of them. */
-const PANEL_TOP = desktop?.windowControls && desktop.platform !== 'darwin' ? 'top-11' : 'top-0';
+/** On Windows 11 Edition, window controls sit inside the top player bar above the panel, so top-2 is clear. */
+const PANEL_TOP = desktop?.windowControls && desktop.platform === 'linux' ? 'top-11' : 'top-2';
 
 /** The provider picker: which provider these lyrics are from, and the others' answers for this track. */
 function ProviderPicker({
@@ -553,18 +554,19 @@ function ProviderPicker({
   const states = useLyricsUi((s) => s.states[videoId]) ?? NO_STATES;
   const picked = useLyricsUi((s) => s.picked[videoId]);
   const pick = useLyricsUi((s) => s.pick);
+  const karaokeOn = useKaraoke((s) => s.on);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [settings, setSettings] = useState(false);
   const close = useCallback(() => setAnchor(null), []);
-  const label = current === 'local' ? 'Local Storage' : current ? sourceById(current)?.label : 'Lyrics';
+  const label = current === 'local' ? 'Offline Cache' : current ? sourceById(current)?.label : 'Lyrics';
 
   return (
-    // Shown on hover: in full screen it sits quietly above the lines; in the
-    // side panel it takes the old toolbar's place over the top of the lyrics.
+    // Shown on hover (or kept visible while Karaoke is active): in full screen it sits quietly
+    // above the lines; in the side panel it takes the old toolbar's place over the top of the lyrics.
     <div
       className={
         full
-          ? 'flex items-center justify-between pb-1 opacity-0 transition-opacity duration-200 group-hover/panel:opacity-100 focus-within:opacity-100'
+          ? `flex items-center justify-between pb-1 transition-opacity duration-200 ${karaokeOn ? 'opacity-100' : 'opacity-0 group-hover/panel:opacity-100 focus-within:opacity-100'}`
           : `pointer-events-none absolute inset-x-0 ${flushTop ? 'top-2' : PANEL_TOP} z-10 flex justify-center px-4 pt-1.5`
       }
     >
@@ -572,7 +574,7 @@ function ProviderPicker({
         className={
           full
             ? 'contents'
-            : 'liquid-glass relative flex items-center gap-1 rounded-pill p-1 opacity-0 scale-[0.98] transition-[opacity,scale] duration-200 ease-out group-hover/panel:pointer-events-auto group-hover/panel:opacity-100 group-hover/panel:scale-100 focus-within:pointer-events-auto focus-within:opacity-100 focus-within:scale-100'
+            : `liquid-glass relative flex items-center gap-1 rounded-pill p-1 transition-[opacity,scale] duration-200 ease-out ${karaokeOn ? 'pointer-events-auto opacity-100 scale-100' : 'opacity-0 scale-[0.98] group-hover/panel:pointer-events-auto group-hover/panel:opacity-100 group-hover/panel:scale-100 focus-within:pointer-events-auto focus-within:opacity-100 focus-within:scale-100'}`
         }
       >
         <button

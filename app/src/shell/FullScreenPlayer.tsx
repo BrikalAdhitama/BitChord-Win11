@@ -1,6 +1,6 @@
-﻿import { ChevronDown, Maximize, Minimize } from 'lucide-react';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router';
+﻿import { ChevronDown, Infinity as InfinityIcon, Maximize, Minimize, SlidersHorizontal, Users, Volume1, Volume2, VolumeX } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import {
   BackwardIcon,
   ForwardIcon,
@@ -19,15 +19,19 @@ import { TrackMenu } from '@/components/music/TrackMenu';
 import { albumHref } from '@/components/music/links';
 import { MotionArtwork } from '@/components/music/MotionArtwork';
 import { VideoSurface } from '@/components/music/VideoSurface';
+import { useConnect } from '@/connect/session';
 import { useTrackMotion } from '@/data/apple/motionArt';
+import { useYtAuth } from '@/extension/useYtAuth';
 import { highestArtwork, sizedArtwork } from '@/lib/artwork';
+import { useParty } from '@/party/useParty';
 import { useDownloads } from '@/playback/downloadedStore';
 import { usePlayer } from '@/state/player';
-import { useUi } from '@/state/ui';
+import { useUi, type FullScreenPanel } from '@/state/ui';
 import { desktop } from '@/desktop';
 import { useHasVideo } from '@/state/video';
 import { useLyrics } from '@/lyrics/useLyrics';
 import { Credits, PageLink, pageLink } from './Lcd';
+import { FullScreenAmbientHalo, FullScreenSpectrum } from './AudioVisualizer';
 import { LyricsPanel, preloadLyricFont } from './LyricsPanel';
 import { MeshBackdrop } from './MeshBackdrop';
 import { MixingLabel } from './MixingLabel';
@@ -39,6 +43,9 @@ import { useScrubber } from './useScrubber';
 import { VersionLoadingSheen, useVersionSwitching } from './VersionSheen';
 import { VideoQuality } from './VideoQuality';
 import { VOLUME_LEAVE_GRACE_MS, VolumeControl } from './VolumeControl';
+import { nextVolumeFromWheel } from './wheelVolume';
+
+const isWinChrome = desktop?.platform === 'win32';
 
 /**
  * Full screen, backed by the OS window when running in the desktop app (so it
@@ -111,15 +118,19 @@ function useWindowFullScreen(open: boolean): { maximized: boolean; fullscreen: b
 }
 
 /** The seek line under the track's names: thicker on hover, with the times beneath its ends. */
-function Scrubber({ paused = false }: { paused?: boolean }) {
+function Scrubber({ paused = false, compact = false }: { paused?: boolean; compact?: boolean }) {
   const { bar, elapsed, remaining, mixLabel, qualityLabel, dragging, handlers } = useScrubber(paused);
   const { sheenVisible } = useVersionSwitching();
   return (
-    <div className="group/scrub" data-dragging={dragging || undefined}>
+    <div className={`group/scrub ${compact ? 'mt-2' : ''}`} data-scrubber data-no-drag data-dragging={dragging || undefined}>
       {/* A taller hit area than the line it carries. */}
       <div className="group/hit flex h-4 cursor-pointer touch-none items-center" {...handlers}>
         <div
-          className="relative h-1 flex-1 overflow-hidden rounded-pill bg-quaternary transition-[height] duration-120 ease-in group-hover/hit:h-2 group-data-dragging/scrub:h-2"
+          className={`relative flex-1 overflow-hidden rounded-pill bg-quaternary transition-[height] duration-120 ease-in ${
+            compact
+              ? 'h-1.5 group-hover/hit:h-2 group-data-dragging/scrub:h-2'
+              : 'h-1.5 group-hover/hit:h-2.5 group-data-dragging/scrub:h-2.5'
+          }`}
           aria-hidden="true"
         >
           <MixWindowHighlight />
@@ -130,22 +141,25 @@ function Scrubber({ paused = false }: { paused?: boolean }) {
           >
             <div
               ref={bar}
-              className="relative size-full origin-left [transform:scaleX(0)] bg-secondary transition-[background-color] duration-120 ease-in group-hover/hit:bg-primary group-data-dragging/scrub:bg-primary"
+              className="relative size-full origin-left [transform:scaleX(0)] bg-[#ffffffc8] transition-[background-color] duration-120 ease-in group-hover/hit:bg-white group-data-dragging/scrub:bg-white"
             />
           </div>
           <VersionLoadingSheen visible={sheenVisible} />
         </div>
       </div>
-      <div className="relative mt-0.5 flex justify-between type-[500_11px/14px] tabular-nums text-tertiary">
+      <div className="relative mt-0.5 flex justify-between type-[500_11px/14px] tabular-nums text-[#ffffff8c]">
         <span ref={elapsed} />
-        {/* The phone's badge between the timestamps: Lossless, Hi-Res Lossless, High quality, Upgrading quality. */}
-        <span
-          ref={qualityLabel}
-          className="pointer-events-none absolute inset-x-0 flex justify-center will-change-[opacity,transform] [&[data-hidden]_button]:pointer-events-none"
-        >
-          <QualityBadge preserveDuringMix />
-        </span>
-        <MixingLabel labelRef={mixLabel} className="absolute inset-x-0 flex justify-center text-secondary" />
+        {!compact && (
+          <>
+            <span
+              ref={qualityLabel}
+              className="pointer-events-none absolute inset-x-0 flex justify-center will-change-[opacity,transform] [&[data-hidden]_button]:pointer-events-none"
+            >
+              <QualityBadge preserveDuringMix />
+            </span>
+            <MixingLabel labelRef={mixLabel} className="absolute inset-x-0 flex justify-center text-secondary" />
+          </>
+        )}
         <span ref={remaining} />
       </div>
     </div>
@@ -153,13 +167,13 @@ function Scrubber({ paused = false }: { paused?: boolean }) {
 }
 
 const transportButton =
-  'grid place-items-center rounded-full transition-[background-color,scale] duration-100 ease-in enabled:hover:bg-quinary enabled:active:scale-90 disabled:opacity-40';
+  'grid place-items-center rounded-full transition-[background-color,scale,opacity] duration-100 ease-in enabled:hover:bg-[#ffffff1a] enabled:active:scale-90 disabled:opacity-35';
 // Shuffle and repeat, when on: full white on the mesh, where red would clash.
-const toggle = `${transportButton} size-9 text-tertiary aria-pressed:text-primary`;
-const skip = `${transportButton} size-12 text-primary`;
+const toggle = `${transportButton} size-9 text-[#ffffff99] aria-pressed:bg-[#ffffff24] aria-pressed:text-white`;
+const skip = `${transportButton} size-12 text-white`;
 
-/** Shuffle, previous, play/pause, next, repeat. No volume: the pill keeps that. */
-function Transport() {
+/** Shuffle, previous, play/pause, next, repeat. Supports compact artwork-overlay mode. */
+function Transport({ compact = false }: { compact?: boolean }) {
   const hasTrack = usePlayer((s) => s.nowPlaying !== null);
   const playing = usePlayer((s) => s.status === 'playing');
   const statusLoading = usePlayer((s) => s.status === 'loading' || s.status === 'buffering');
@@ -174,15 +188,52 @@ function Transport() {
   const [repeatPulse, setRepeatPulse] = useState(0);
   const { togglePlay, next, previous, toggleShuffle, cycleRepeat } = usePlayer.getState();
 
+  if (compact) {
+    return (
+      <div className="mt-1 flex items-center justify-center gap-3.5">
+        <button
+          className={toggle}
+          aria-label="Shuffle"
+          aria-pressed={shuffle}
+          onClick={() => (setShufflePulse((n) => n + 1), toggleShuffle())}
+        >
+          <ShuffleIcon size={22} pulse={shufflePulse} />
+        </button>
+        <button className={`${transportButton} size-10 text-white`} disabled={!hasTrack} aria-label="Previous" onClick={previous}>
+          <BackwardIcon size={30} pulse={prevPulse} />
+        </button>
+        <button
+          className={`${transportButton} size-12 text-white`}
+          disabled={!hasTrack}
+          aria-label={loading ? 'Loading' : playing ? 'Pause' : 'Play'}
+          onClick={togglePlay}
+        >
+          {loading ? <PillLoader size={24} /> : <PlayPauseIcon playing={playing} size={38} />}
+        </button>
+        <button className={`${transportButton} size-10 text-white`} disabled={!hasTrack || !hasNext} aria-label="Next" onClick={next}>
+          <ForwardIcon size={30} pulse={nextPulse} />
+        </button>
+        <button
+          className={toggle}
+          aria-label={repeat === 'one' ? 'Repeat one' : repeat === 'all' ? 'Repeat all' : 'Repeat'}
+          aria-pressed={repeat !== 'off'}
+          onClick={() => (setRepeatPulse((n) => n + 1), cycleRepeat())}
+        >
+          {repeat === 'one' ? <RepeatOneIcon size={22} pulse={repeatPulse} /> : <RepeatIcon size={22} pulse={repeatPulse} />}
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex h-13 w-full items-center justify-between">
+    <div className="flex h-14 w-full items-center justify-between">
       <button
         className={toggle}
         aria-label="Shuffle"
         aria-pressed={shuffle}
         onClick={() => (setShufflePulse((n) => n + 1), toggleShuffle())}
       >
-        <ShuffleIcon size={30} pulse={shufflePulse} />
+        <ShuffleIcon size={28} pulse={shufflePulse} />
       </button>
       <button
         className={skip}
@@ -193,12 +244,12 @@ function Transport() {
         <BackwardIcon size={40} pulse={prevPulse} />
       </button>
       <button
-        className={`${transportButton} size-14 text-primary`}
+        className={`${transportButton} size-15 text-white`}
         disabled={!hasTrack}
         aria-label={loading ? 'Loading' : playing ? 'Pause' : 'Play'}
         onClick={togglePlay}
       >
-        {loading ? <PillLoader size={30} /> : <PlayPauseIcon playing={playing} size={48} />}
+        {loading ? <PillLoader size={30} /> : <PlayPauseIcon playing={playing} size={50} />}
       </button>
       <button
         className={skip}
@@ -214,7 +265,168 @@ function Transport() {
         aria-pressed={repeat !== 'off'}
         onClick={() => (setRepeatPulse((n) => n + 1), cycleRepeat())}
       >
-        {repeat === 'one' ? <RepeatOneIcon size={30} pulse={repeatPulse} /> : <RepeatIcon size={30} pulse={repeatPulse} />}
+        {repeat === 'one' ? <RepeatOneIcon size={28} pulse={repeatPulse} /> : <RepeatIcon size={28} pulse={repeatPulse} />}
+      </button>
+    </div>
+  );
+}
+
+/** Inline horizontal volume slider shown inside the right Playback Controls panel. */
+function FullScreenVolumeBar() {
+  const volume = usePlayer((s) => s.volume);
+  const muted = usePlayer((s) => s.muted);
+  const setVolume = usePlayer((s) => s.setVolume);
+  const toggleMute = usePlayer((s) => s.toggleMute);
+  const level = muted ? 0 : volume;
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      const state = usePlayer.getState();
+      const next = nextVolumeFromWheel(state.volume, e.deltaY);
+      if (next === state.volume) return;
+      e.preventDefault();
+      state.setVolume(next);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
+
+  return (
+    <div ref={wrapRef} data-no-drag className="mx-auto mt-4 flex w-[min(100%,340px)] items-center gap-2.5 text-[#ffffff80]">
+      <button
+        className="grid size-7 place-items-center rounded-full transition-colors hover:text-white"
+        aria-label={muted ? 'Unmute' : 'Mute'}
+        aria-pressed={muted}
+        onClick={toggleMute}
+      >
+        {level === 0 ? <VolumeX size={17} /> : <Volume1 size={17} />}
+      </button>
+      <input
+        type="range"
+        min={0}
+        max={1}
+        step={0.01}
+        value={level}
+        aria-label="Volume"
+        style={{ '--fill': `${level * 100}%` } as CSSProperties}
+        onChange={(e) => setVolume(Number(e.currentTarget.value))}
+        className="h-4 flex-1 cursor-pointer appearance-none border-0 bg-transparent p-0 outline-none [&::-moz-range-thumb]:size-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-white [&::-moz-range-track]:h-1.5 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-[linear-gradient(to_right,#ffffffd9_var(--fill),#ffffff2e_var(--fill))] [&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-[linear-gradient(to_right,#ffffffd9_var(--fill),#ffffff2e_var(--fill))] [&::-webkit-slider-thumb]:-mt-[3px] [&::-webkit-slider-thumb]:size-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-[0_1px_3px_#0006]"
+      />
+      <Volume2 size={17} className="shrink-0" aria-hidden="true" />
+    </div>
+  );
+}
+
+/** Signature frosted bottom dock under the album cover: Lyrics · [Controls|Listen Together] · Up Next. */
+function BottomDock({
+  panel,
+  onSelectPanel,
+}: {
+  panel: FullScreenPanel;
+  onSelectPanel: (target: 'lyrics' | 'queue' | 'main') => void;
+}) {
+  const navigate = useNavigate();
+  const setFullScreen = useUi((s) => s.setFullScreen);
+  const yt = useYtAuth();
+  const partyCode = useParty((s) => Boolean(s.code));
+  const partyMembers = useParty((s) => s.members);
+  const connectSnap = useConnect((s) => s.snapshot);
+  const connectRemote = useConnect((s) => s.remote);
+  const shuffle = usePlayer((s) => s.shuffle);
+  const repeat = usePlayer((s) => s.repeat);
+  const autoplay = usePlayer((s) => s.autoplay);
+  const { toggleShuffle, cycleRepeat, setAutoplay } = usePlayer.getState();
+
+  const isLyrics = panel === 'lyrics';
+  const isQueue = panel === 'queue';
+  const isMain = panel === null;
+
+  const hostFirst = partyMembers.find((m) => m.isHost)?.displayName?.trim().split(/\s+/)[0];
+  const remoteDevice = connectRemote ? connectSnap?.devices.find((d) => d.id === connectRemote)?.name : null;
+  const accountFirst = yt.state === 'ready' ? yt.auth.active?.name?.trim().split(/\s+/)[0] : null;
+  const deviceLabel = partyCode
+    ? hostFirst
+      ? `${hostFirst}’s Jam`
+      : 'Listening together'
+    : remoteDevice
+      ? `Playing on ${remoteDevice}`
+      : accountFirst
+        ? `${accountFirst}’s PC`
+        : 'BitChord Desktop';
+
+  const circleBtn =
+    'grid size-[38px] place-items-center rounded-full text-[#ffffffbf] transition-[background-color,color,scale] duration-150 hover:bg-[#ffffff1c] hover:text-white active:scale-92 aria-pressed:bg-[#ffffff33] aria-pressed:text-white aria-pressed:shadow-[inset_0_0_0_0.5px_#ffffff29]';
+  const segBtn =
+    'grid h-[42px] w-[62px] place-items-center text-[#ffffffcc] transition-[background-color,color] duration-150 hover:bg-[#ffffff17] hover:text-white aria-pressed:bg-[#ffffff26] aria-pressed:text-white';
+
+  return (
+    <div className="mt-3.5 flex w-full max-w-[360px] flex-col items-center select-none">
+      <div className="flex w-full items-center justify-between px-4">
+        <button className={circleBtn} aria-label="Lyrics" aria-pressed={isLyrics} onClick={() => onSelectPanel('lyrics')}>
+          {isLyrics ? <LyricsActiveIcon size={20} /> : <LyricsIcon size={20} />}
+        </button>
+        <div className="flex h-[42px] items-center overflow-hidden rounded-pill bg-[#ffffff1f] shadow-[inset_0_0_0_0.5px_#ffffff17] transition-all duration-200">
+          {isQueue ? (
+            <>
+              <button className={segBtn} aria-label="Shuffle" aria-pressed={shuffle} onClick={toggleShuffle}>
+                <ShuffleIcon size={22} />
+              </button>
+              <span className="h-full w-px bg-[#ffffff2e]" aria-hidden="true" />
+              <button
+                className={segBtn}
+                aria-label={repeat === 'one' ? 'Repeat one' : repeat === 'all' ? 'Repeat all' : 'Repeat'}
+                aria-pressed={repeat !== 'off'}
+                onClick={cycleRepeat}
+              >
+                {repeat === 'one' ? <RepeatOneIcon size={22} /> : <RepeatIcon size={22} />}
+              </button>
+              <span className="h-full w-px bg-[#ffffff2e]" aria-hidden="true" />
+              <button className={segBtn} aria-label="AutoPlay" aria-pressed={autoplay} onClick={() => setAutoplay(!autoplay)}>
+                <InfinityIcon size={18} strokeWidth={2.3} />
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                className={segBtn}
+                aria-label="Playback controls"
+                title="Playback controls"
+                aria-pressed={isMain}
+                onClick={() => onSelectPanel('main')}
+              >
+                <SlidersHorizontal size={18} strokeWidth={2.1} />
+              </button>
+              <span className="h-full w-px bg-[#ffffff2e]" aria-hidden="true" />
+              <button
+                className={segBtn}
+                aria-label="Listen Together"
+                title="Listen Together"
+                aria-pressed={partyCode}
+                onClick={() => {
+                  setFullScreen(false);
+                  navigate('/settings/listen-together');
+                }}
+              >
+                <div className="flex items-center gap-1">
+                  <Users size={18} />
+                  {partyCode && partyMembers.length > 0 && <span className="type-[700_12px/14px]">{partyMembers.length}</span>}
+                </div>
+              </button>
+            </>
+          )}
+        </div>
+        <button className={circleBtn} aria-label="Up Next" aria-pressed={isQueue} onClick={() => onSelectPanel('queue')}>
+          <UpNextIcon size={20} />
+        </button>
+      </div>
+      <button
+        className="mt-2 max-w-[240px] truncate px-2 py-0.5 type-[500_11px/14px] text-[#ffffff8c] transition-colors hover:text-white"
+        onClick={() => onSelectPanel('main')}
+      >
+        {deviceLabel}
       </button>
     </div>
   );
@@ -344,6 +556,7 @@ function DeferredMotionArtwork({
  */
 export function FullScreenPlayer() {
   const nowPlaying = usePlayer((s) => s.nowPlaying);
+  const sourceTitle = usePlayer((s) => s.queue[s.index]?.source?.title ?? null);
   // The queue's row for what's playing: it carries the album and each artist's channel.
   const track = usePlayer((s) => {
     const entry = s.queue[s.index]?.track;
@@ -780,10 +993,330 @@ export function FullScreenPlayer() {
     ? 'grid size-8 flex-none place-items-center rounded-full bg-white/12 text-primary ring-1 ring-white/20 [backdrop-filter:blur(18px)_saturate(1.5)] shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] hover:bg-white/20'
     : 'grid size-8 flex-none place-items-center rounded-full bg-quinary text-primary hover:bg-quaternary';
   const corner = `absolute z-3 ${chromeStyle} transition-[background-color,color,opacity,right] duration-300 ease-panel${hidden}`;
-  const showWindowFullScreen =
-    !(windowMaximized && !windowFullScreen) && (Boolean(desktop?.window) || document.fullscreenEnabled);
+  const showWindowFullScreen = Boolean(desktop?.window) || document.fullscreenEnabled;
+  void windowMaximized;
 
   const isClosing = fullScreenPhase === 'closing';
+  const selectWinPanel = (target: 'lyrics' | 'queue' | 'main') => {
+    if (target === 'main') setPanel(panel === null ? 'lyrics' : null);
+    else setPanel(panel === target ? null : target);
+  };
+
+  if (isWinChrome) {
+    return (
+      <>
+        {settled && <LyricsPrewarmer />}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none fixed inset-0 z-[calc(var(--z-contextual-menus)-3)] bg-black transition-opacity ${
+            modalOpen ? 'opacity-100 duration-150' : 'opacity-0 delay-350 duration-150'
+          }`}
+        />
+        <div
+          ref={rootRef}
+          className={`fixed inset-0 z-[calc(var(--z-contextual-menus)-2)] isolate overflow-hidden bg-[#1b181e] text-primary select-none [contain:strict] [transform:translate3d(0,0,0)] [--art:min(38vw,calc(100dvh-165px),460px)] max-md:[--art:min(76vw,calc(100dvh-340px),360px)]${isClosing ? ' pointer-events-none' : ''}${theater && playing && idle ? ' cursor-none' : ''}`}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Now Playing"
+          data-full-screen
+          data-paused={!playing || undefined}
+          onPointerMove={wake}
+          onPointerDown={handleTopPullDown}
+          onKeyDown={wake}
+        >
+          <MeshBackdrop
+            artworkUrl={nowPlaying.artworkUrl}
+            playing={playing && !theater}
+            active={settled && !theater}
+            paused={isClosing}
+            variant={fullScreenTheme}
+          />
+          {nowPlaying.artworkUrl && !theater && (
+            <div className="pointer-events-none absolute inset-0 -z-1 overflow-hidden" aria-hidden="true">
+              <img
+                key={`blur-${nowPlaying.artworkUrl}`}
+                src={sizedArtwork(nowPlaying.artworkUrl, 240)}
+                alt=""
+                referrerPolicy="no-referrer"
+                decoding="async"
+                draggable={false}
+                className="size-full scale-125 object-cover opacity-0 blur-[68px] saturate-[1.35] brightness-[0.66] transition-opacity duration-700 ease-out data-loaded:opacity-80"
+                onLoad={(e) => e.currentTarget.setAttribute('data-loaded', '')}
+              />
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_28%_45%,transparent_10%,rgb(0_0_0/0.24)_100%)]" />
+            </div>
+          )}
+          {theater && (
+            <div className="pointer-events-none absolute inset-0 animate-fade-in bg-black">
+              <VideoSurface fit="contain" className="size-full" />
+            </div>
+          )}
+
+          {/* Top centered pill grabber: click or drag down to close */}
+          <div className={`pointer-events-none absolute inset-x-0 top-0 z-3 flex justify-center pt-1.5 transition-opacity duration-300${hidden}`}>
+            <button
+              ref={close}
+              type="button"
+              data-fs-grabber
+              className="group/grabber pointer-events-auto flex h-6 w-20 cursor-grab items-center justify-center active:cursor-grabbing"
+              aria-label="Close"
+              title="Drag down or click to close"
+              onClick={() => setFullScreen(false)}
+            >
+              <span className="h-[5px] w-[38px] rounded-[3px] bg-[#ffffffb3] shadow-[0_1px_3px_rgb(0_0_0/0.28)] transition-[width,background-color] duration-150 group-hover/grabber:w-[44px] group-hover/grabber:bg-white" />
+            </button>
+          </div>
+
+          {/* Top-right chrome: Video quality + OS full screen (F11) */}
+          <div className={`group/top-chrome absolute top-3 right-4 z-3 flex items-center gap-2 transition-opacity duration-300${hidden}`}>
+            {video && (
+              <div className="opacity-75 transition-opacity duration-200 group-hover/top-chrome:opacity-100 focus-within:opacity-100 hover:opacity-100">
+                <VideoQuality />
+              </div>
+            )}
+            {showWindowFullScreen && (
+              <button
+                data-fs-corner
+                className={`${chromeButton} bg-white/10 text-white/80 hover:bg-white/20 hover:text-white`}
+                title={windowFullScreen ? 'Exit full screen (F11)' : 'Full screen (F11)'}
+                aria-label={windowFullScreen ? 'Exit full screen' : 'Enter full screen'}
+                onClick={toggleWindowFullScreen}
+              >
+                {windowFullScreen ? <Minimize size={16} /> : <Maximize size={16} />}
+              </button>
+            )}
+          </div>
+
+          {theater ? (
+            <div
+              className={`absolute inset-x-0 bottom-0 flex justify-center bg-[linear-gradient(to_top,rgb(0_0_0/0.72),rgb(0_0_0/0.35)_55%,transparent)] px-6 pt-32 pb-10 transition-[opacity,padding] duration-300 ease-panel${hidden}${videoLyricsOpen ? ' sm:pe-[364px]' : ''}`}
+            >
+              <section className="flex w-[min(720px,100%)] min-w-0 flex-col" aria-label="Player">
+                <div className="flex items-center gap-3">
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <div className="flex min-w-0 items-center">
+                      <PageLink
+                        className={`min-w-0 max-w-full self-start truncate type-[600_17px/22px] ${pageLink}`}
+                        href={albumHref(album?.id ?? null)}
+                        resolve={() => albumPageFor(videoId, album, [title, artist].filter(Boolean).join(' '))}
+                      >
+                        {title}
+                      </PageLink>
+                      {track?.explicit && <ExplicitBadge size={14} />}
+                    </div>
+                    <span className="truncate type-title-3 text-secondary">
+                      {artist && <Credits videoId={videoId} line={artist} artists={track?.artists ?? []} className={pageLink} />}
+                    </span>
+                  </div>
+                  <FavoriteButton videoId={nowPlaying.videoId} className={actionPillStyle} size={18} />
+                  {track && <TrackMenu track={track} className={actionPillStyle} placement="above-end" variant="now-playing" />}
+                </div>
+                <div className="mt-3">
+                  <Scrubber paused={isClosing} />
+                </div>
+                <div className="mx-auto mt-2 w-[min(100%,340px)]">
+                  <Transport />
+                </div>
+                <div className="mt-1 flex justify-center">
+                  <BottomDock panel={panel} onSelectPanel={selectWinPanel} />
+                </div>
+              </section>
+            </div>
+          ) : (
+            <div
+              className="mx-auto grid h-full w-full max-w-[1140px] grid-cols-2 items-center gap-x-[clamp(32px,5.5vw,84px)] px-[clamp(24px,5vw,64px)] pt-7 pb-4 max-md:grid-cols-1 max-md:grid-rows-[auto_minmax(0,1fr)] max-md:gap-y-3 max-md:px-5"
+              data-lyrics={column || undefined}
+            >
+              {/* Left column: big square artwork (with hover overlay controls when Lyrics/Queue is open) + Frosted BottomDock */}
+              <section ref={playerColRef} className="flex h-full min-h-0 w-full flex-col items-center justify-center" aria-label="Player">
+                <div className="flex min-h-0 w-full flex-1 items-center justify-center">
+                  <div ref={artSlotRef} className="w-(--art)">
+                    <div ref={artFlyRef} className="origin-center">
+                      <div
+                        className={`group/art relative w-(--art) rounded-[10px] transition-[scale] duration-500 ease-[cubic-bezier(0.215,0.61,0.355,1)] motion-reduce:transition-none${
+                          video ? ' aspect-video overflow-hidden bg-black' : ' aspect-square'
+                        }${playing ? '' : ' scale-88'}`}
+                      >
+                        {nowPlaying.artworkUrl && (
+                          <>
+                            {blurReady && !isClosing && !video && (
+                              <FullScreenAmbientHalo artworkUrl={nowPlaying.artworkUrl} active={settled && !isClosing && !video} />
+                            )}
+                            <img
+                              src={sizedArtwork(nowPlaying.artworkUrl, 34)}
+                              alt=""
+                              referrerPolicy="no-referrer"
+                              draggable={false}
+                              className="absolute inset-0 size-full rounded-[inherit] object-cover"
+                            />
+                            <img
+                              key={nowPlaying.artworkUrl}
+                              ref={(img) => {
+                                if (img && img.complete && img.naturalWidth > 0) img.setAttribute('data-loaded', '');
+                              }}
+                              className={`${artworkLayer} bg-[#0000002e] shadow-[0_14px_34px_rgb(0_0_0/0.42)] data-loaded:opacity-100`}
+                              src={highestArtwork(nowPlaying.artworkUrl)}
+                              alt=""
+                              referrerPolicy="no-referrer"
+                              decoding="async"
+                              draggable={false}
+                              onLoad={(e) => e.currentTarget.setAttribute('data-loaded', '')}
+                            />
+                          </>
+                        )}
+                        {blurReady && !isClosing && !video && (
+                          <DeferredMotionArtwork
+                            videoId={nowPlaying.videoId}
+                            title={nowPlaying.title}
+                            artist={nowPlaying.artist}
+                            album={track?.album?.name ?? downloadedAlbum}
+                            playing={playing}
+                          />
+                        )}
+                        {video && !theater && <VideoSurface className="absolute inset-0" />}
+
+                        {/* Hover controls right over the cover while Lyrics or Up Next occupies the right column */}
+                        {column && (
+                          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col justify-end rounded-b-[10px] bg-[linear-gradient(to_top,rgb(0_0_0/0.84)_0%,rgb(0_0_0/0.5)_65%,transparent_100%)] p-4 pt-12 opacity-0 transition-opacity duration-200 group-hover/art:pointer-events-auto group-hover/art:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100">
+                            <div className="flex items-center gap-2.5">
+                              <div className="flex min-w-0 flex-1 flex-col">
+                                <div className="flex min-w-0 items-center">
+                                  <PageLink
+                                    className={`min-w-0 max-w-full truncate type-[600_15px/19px] text-white ${pageLink}`}
+                                    href={albumHref(album?.id ?? null)}
+                                    resolve={() => albumPageFor(videoId, album, [title, artist].filter(Boolean).join(' '))}
+                                  >
+                                    {title}
+                                  </PageLink>
+                                  {track?.explicit && <ExplicitBadge size={12} />}
+                                </div>
+                                <span className="truncate type-[500_13px/17px] text-[#ffffffb3]">
+                                  {artist && <Credits videoId={videoId} line={artist} artists={track?.artists ?? []} className={pageLink} />}
+                                </span>
+                              </div>
+                              <FavoriteButton
+                                videoId={nowPlaying.videoId}
+                                className="grid size-8 flex-none place-items-center rounded-full bg-[#ffffff24] text-white hover:bg-[#ffffff38]"
+                                size={16}
+                              />
+                              {track && (
+                                <TrackMenu
+                                  track={track}
+                                  className="grid size-8 flex-none place-items-center rounded-full bg-[#ffffff24] text-white hover:bg-[#ffffff38]"
+                                  placement="above-end"
+                                  variant="now-playing"
+                                />
+                              )}
+                            </div>
+                            <Scrubber paused={isClosing} compact />
+                            <Transport compact />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div data-fs-controls className="w-full flex flex-col items-center will-change-[transform,opacity]">
+                  {!video && <FullScreenSpectrum active={settled && !isClosing && !theater} />}
+                  <BottomDock panel={panel} onSelectPanel={selectWinPanel} />
+                </div>
+              </section>
+
+              {/* Right column: Lyrics (+ Karaoke), Up Next, or Full Playback Controls + Volume Bar */}
+              <div className="flex h-full min-h-0 w-full flex-col justify-center overflow-hidden">
+                {!video && showLyrics ? (
+                  <section
+                    data-fs-column
+                    className="flex min-h-0 flex-1 animate-fade-in self-stretch [contain:layout_style]"
+                    aria-label="Lyrics"
+                  >
+                    {settled && <LyricsPanel variant="full" deferMs={0} paused={isClosing} noBlur={!blurReady || isClosing} />}
+                  </section>
+                ) : showQueue ? (
+                  <section
+                    data-fs-column
+                    className="flex min-h-0 flex-1 animate-fade-in flex-col self-stretch [contain:layout_style] [mask-image:linear-gradient(180deg,#000_calc(100%-64px),transparent)]"
+                    aria-label="Up Next"
+                  >
+                    <UpNext />
+                  </section>
+                ) : (
+                  <section
+                    data-fs-column
+                    className="mx-auto flex w-full max-w-[460px] animate-fade-in flex-col justify-center"
+                    aria-label="Playback controls"
+                  >
+                    {sourceTitle && (
+                      <p className="mb-2 truncate type-[500_12px/16px] text-[#ffffff99]">Playing from {sourceTitle}</p>
+                    )}
+                    <div className="flex items-center gap-3">
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <div className="flex min-w-0 items-center">
+                          <PageLink
+                            className={`min-w-0 max-w-full self-start truncate type-[700_22px/27px] text-white ${pageLink}`}
+                            href={albumHref(album?.id ?? null)}
+                            resolve={() => albumPageFor(videoId, album, [title, artist].filter(Boolean).join(' '))}
+                          >
+                            {title}
+                          </PageLink>
+                          {track?.explicit && <ExplicitBadge size={15} />}
+                        </div>
+                        <span className="truncate type-[500_16px/21px] text-[#ffffff99]">
+                          {artist && <Credits videoId={videoId} line={artist} artists={track?.artists ?? []} className={pageLink} />}
+                          {artist && album?.name && ' — '}
+                          {album?.name && (
+                            <PageLink
+                              className={pageLink}
+                              href={albumHref(album.id ?? null)}
+                              resolve={() => albumPageFor(videoId, album, [title, artist].filter(Boolean).join(' '))}
+                            >
+                              {album.name}
+                            </PageLink>
+                          )}
+                        </span>
+                        <NerdStats />
+                      </div>
+                      <FavoriteButton
+                        videoId={nowPlaying.videoId}
+                        className="grid size-[34px] flex-none place-items-center rounded-full bg-[#ffffff29] text-white transition-colors hover:bg-[#ffffff3d]"
+                        size={18}
+                      />
+                      {track && (
+                        <TrackMenu
+                          track={track}
+                          className="grid size-[34px] flex-none place-items-center rounded-full bg-[#ffffff29] text-white transition-colors hover:bg-[#ffffff3d]"
+                          placement="above-end"
+                          variant="now-playing"
+                        />
+                      )}
+                    </div>
+                    <div className="mt-4">
+                      <Scrubber paused={isClosing} />
+                    </div>
+                    <div className="mx-auto mt-[clamp(10px,2vh,20px)] w-[min(100%,340px)]">
+                      <Transport />
+                    </div>
+                    <FullScreenVolumeBar />
+                  </section>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Floating frosted-glass Lyrics panel over the right side of full-screen video playback. */}
+          {videoLyricsOpen && settled && (
+            <aside
+              data-fs-column
+              className="absolute inset-y-0 right-0 z-2 flex w-[340px] animate-slide-in flex-col border-l border-white/14 bg-[#121216]/60 shadow-[-12px_0_40px_rgba(0,0,0,0.45)] [backdrop-filter:saturate(2)_blur(28px)] will-change-transform [contain:layout_style] max-sm:w-full"
+              aria-label="Lyrics"
+            >
+              <LyricsPanel variant="panel" darkSurface deferMs={0} paused={isClosing} noBlur={!blurReady || isClosing} />
+            </aside>
+          )}
+        </div>
+      </>
+    );
+  }
 
   return (
     <>

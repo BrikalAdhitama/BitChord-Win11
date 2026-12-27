@@ -9,9 +9,11 @@ import { startScrobbling } from '@/playback/scrobbling';
 import { Outlet, useNavigate } from 'react-router';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { config } from '@/config';
+import { desktop } from '@/desktop';
 import { useExtension } from '@/extension/useExtension';
 import { isMobileBrowser } from '@/lib/platform';
-import { useUi } from '@/state/ui';
+import { startWin11ThemeSync, useUi } from '@/state/ui';
+import { startCoverThemeSync } from './coverThemeSync';
 import { startConfigSync } from '@/desktopConfigSync';
 import { useDesktopPlaybackSync } from '@/desktopPlaybackSync';
 import { useKeyboardShortcuts } from './useKeyboardShortcuts';
@@ -30,6 +32,7 @@ import { FullScreenPlayer } from './fullScreenLoader';
 import { useRouteMemoryAndScroll } from './navigationMemory';
 
 const mobile = isMobileBrowser();
+const isWinChrome = desktop?.platform === 'win32';
 
 /**
  * The app frame (report §1): glass sidebar, the scrolling page, the floating
@@ -62,6 +65,10 @@ export function AppShell() {
   useEffect(() => startLivePresence(), []);
   // Desktop app: mirror settings into the user's Music folder config file.
   useEffect(() => startConfigSync(), []);
+  // Desktop app: live Windows 11 Desktop Accent theme & dynamic icon sync.
+  useEffect(() => startWin11ThemeSync(), []);
+  // Adaptive Cover Art theme mode: matte palette & icon sync from playing artwork.
+  useEffect(() => startCoverThemeSync(), []);
   // Desktop app: BitChord Connect, phones running BitChord on this network.
   useEffect(() => startConnect(), []);
   // Desktop app: persist & restore last played track + timestamp (local or YouTube account).
@@ -136,18 +143,20 @@ export function AppShell() {
 
   return (
     <div className="grid h-full grid-rows-[minmax(0,1fr)_auto]">
-      {/* Frameless window drag region for the desktop app. */}
-      {config.desktop && (
+      {/* Frameless window drag region for non-Windows desktop builds (Windows embeds drag + controls in PlayerBar). */}
+      {config.desktop && !isWinChrome && (
         <div
           className="fixed inset-x-0 top-0 z-(--z-web-chrome) h-8"
           style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
         />
       )}
-      <WindowControls />
+      {!isWinChrome && <WindowControls />}
       <div ref={canvasRef} className="relative min-h-0 overflow-hidden">
         <div
           ref={depthRef}
-          className="absolute inset-0 origin-center overflow-hidden bg-page [contain:strict]"
+          className={`absolute inset-0 origin-center overflow-hidden [contain:strict] ${
+            isWinChrome ? 'bg-[var(--win-chrome-bg,var(--pageBG))]' : 'bg-page'
+          }`}
           style={{
             transform: 'translate3d(0, 0, 0) scale(1)',
             opacity: 1,
@@ -156,21 +165,34 @@ export function AppShell() {
           }}
         >
           <Sidebar />
-          <MobileTopBar />
+          {!isWinChrome && <MobileTopBar />}
           <main
             ref={scrollRef}
             id="scrollable-page"
-            className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain pl-(--web-navigation-width) will-change-[scroll-position] [contain:strict] [scrollbar-gutter:stable] data-tint:bg-(--page-tint) data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in max-sm:pt-(--mobile-top-bar-height) max-sm:pl-0"
+            className={
+              isWinChrome
+                ? 'absolute top-(--win-topbar-height,52px) right-0 bottom-0 left-(--web-navigation-width) overflow-x-hidden overflow-y-auto overscroll-contain rounded-tl-[10px] border-t border-l border-[var(--win-stroke,rgba(255,255,255,0.08))] bg-[linear-gradient(180deg,var(--win-content-top,var(--pageBG)),var(--win-content-bottom,var(--pageBG)))] will-change-[scroll-position] [contain:strict] [scrollbar-gutter:stable] data-tint:bg-(--page-tint) data-tint:bg-none data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in'
+                : 'absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain pl-(--web-navigation-width) will-change-[scroll-position] [contain:strict] [scrollbar-gutter:stable] data-tint:bg-(--page-tint) data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in max-sm:pt-(--mobile-top-bar-height) max-sm:pl-0'
+            }
           >
-            <div ref={contentRef} className="min-h-full pb-[calc(var(--player-pill-height)+var(--player-bottom-offset)+40px)]">
+            <div
+              ref={contentRef}
+              className={
+                isWinChrome
+                  ? 'min-h-full pb-12'
+                  : 'min-h-full pb-[calc(var(--player-pill-height)+var(--player-bottom-offset)+40px)]'
+              }
+            >
               <Outlet />
             </div>
           </main>
-          {/* Fade page tint out into the app background as it approaches and passes under the sidebar. */}
-          <div
-            className="pointer-events-none absolute inset-y-0 left-0 z-(--z-default) w-(--web-navigation-width) bg-[linear-gradient(90deg_in_oklab,var(--pageBG)_0%,var(--pageBG)_12%,color-mix(in_oklab,var(--pageBG)_99.0%,transparent)_17.5%,color-mix(in_oklab,var(--pageBG)_96.2%,transparent)_23.0%,color-mix(in_oklab,var(--pageBG)_91.6%,transparent)_28.5%,color-mix(in_oklab,var(--pageBG)_85.4%,transparent)_34.0%,color-mix(in_oklab,var(--pageBG)_77.8%,transparent)_39.5%,color-mix(in_oklab,var(--pageBG)_69.1%,transparent)_45.0%,color-mix(in_oklab,var(--pageBG)_59.8%,transparent)_50.5%,color-mix(in_oklab,var(--pageBG)_50.0%,transparent)_56.0%,color-mix(in_oklab,var(--pageBG)_40.2%,transparent)_61.5%,color-mix(in_oklab,var(--pageBG)_30.9%,transparent)_67.0%,color-mix(in_oklab,var(--pageBG)_22.2%,transparent)_72.5%,color-mix(in_oklab,var(--pageBG)_14.6%,transparent)_78.0%,color-mix(in_oklab,var(--pageBG)_8.4%,transparent)_83.5%,color-mix(in_oklab,var(--pageBG)_3.8%,transparent)_89.0%,color-mix(in_oklab,var(--pageBG)_1.0%,transparent)_94.5%,transparent_100%)] max-sm:hidden"
-            aria-hidden="true"
-          />
+          {/* Fade page tint out into the app background as it approaches and passes under the sidebar (non-Win11). */}
+          {!isWinChrome && (
+            <div
+              className="pointer-events-none absolute inset-y-0 left-0 z-(--z-default) w-(--web-navigation-width) bg-[linear-gradient(90deg_in_oklab,var(--pageBG)_0%,var(--pageBG)_12%,color-mix(in_oklab,var(--pageBG)_99.0%,transparent)_17.5%,color-mix(in_oklab,var(--pageBG)_96.2%,transparent)_23.0%,color-mix(in_oklab,var(--pageBG)_91.6%,transparent)_28.5%,color-mix(in_oklab,var(--pageBG)_85.4%,transparent)_34.0%,color-mix(in_oklab,var(--pageBG)_77.8%,transparent)_39.5%,color-mix(in_oklab,var(--pageBG)_69.1%,transparent)_45.0%,color-mix(in_oklab,var(--pageBG)_59.8%,transparent)_50.5%,color-mix(in_oklab,var(--pageBG)_50.0%,transparent)_56.0%,color-mix(in_oklab,var(--pageBG)_40.2%,transparent)_61.5%,color-mix(in_oklab,var(--pageBG)_30.9%,transparent)_67.0%,color-mix(in_oklab,var(--pageBG)_22.2%,transparent)_72.5%,color-mix(in_oklab,var(--pageBG)_14.6%,transparent)_78.0%,color-mix(in_oklab,var(--pageBG)_8.4%,transparent)_83.5%,color-mix(in_oklab,var(--pageBG)_3.8%,transparent)_89.0%,color-mix(in_oklab,var(--pageBG)_1.0%,transparent)_94.5%,transparent_100%)] max-sm:hidden"
+              aria-hidden="true"
+            />
+          )}
           <SidePanel />
         </div>
         <PlayerBar />

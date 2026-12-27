@@ -54,7 +54,13 @@ function Avatar({ src, name, size }: { src: string | null; name: string; size: n
  * this browser already has, through the extension. "Continue with Google" opens
  * Google's own sign-in; the extension notices the new session and this updates itself.
  */
-export function AccountButton() {
+export function AccountButton({
+  compact = false,
+  placement = 'above-start',
+}: {
+  compact?: boolean;
+  placement?: 'above-start' | 'below-end';
+} = {}) {
   const status = useYtAuth();
   const select = useSelectChannel();
   const connect = useSetConnected();
@@ -69,6 +75,20 @@ export function AccountButton() {
   const { auth } = status;
 
   if (!auth.browserSignedIn) {
+    if (compact) {
+      return (
+        <a
+          className="inline-flex h-7 items-center gap-1.5 rounded-pill border border-white/15 bg-white/10 px-2.5 type-callout-emphasized text-primary transition-colors hover:bg-white/15"
+          href={SIGN_IN_URL}
+          target="_blank"
+          rel="noreferrer"
+          title="Sign in with Google"
+        >
+          <GoogleIcon size={14} />
+          <span>Sign in</span>
+        </a>
+      );
+    }
     return (
       <a className={googlePill} href={SIGN_IN_URL} target="_blank" rel="noreferrer">
         <GoogleIcon size={18} />
@@ -78,8 +98,8 @@ export function AccountButton() {
   }
   if (!auth.connected) {
     return (
-      <button className={pill} onClick={() => connect.mutate(true)} disabled={connect.isPending}>
-        Connect YouTube Music
+      <button className={compact ? 'rounded-pill bg-key px-2.5 py-1 type-callout-emphasized text-[var(--button-pill-color,#fff)] hover:brightness-[1.08]' : pill} onClick={() => connect.mutate(true)} disabled={connect.isPending}>
+        {compact ? 'Connect' : 'Connect YouTube Music'}
       </button>
     );
   }
@@ -102,12 +122,12 @@ export function AccountButton() {
     }
     return (
       <button
-        className={pill}
+        className={compact ? 'rounded-pill bg-key px-2.5 py-1 type-callout-emphasized text-[var(--button-pill-color,#fff)] hover:brightness-[1.08]' : pill}
         title={auth.problem ?? undefined}
         onClick={() => refresh.mutate(undefined, { onSettled: (state) => setRetryFailed(!state?.active) })}
         disabled={refresh.isPending}
       >
-        {refresh.isPending ? 'Reading account…' : 'Retry YouTube Sign-In'}
+        {refresh.isPending ? 'Reading…' : compact ? 'Retry' : 'Retry YouTube Sign-In'}
       </button>
     );
   }
@@ -117,18 +137,24 @@ export function AccountButton() {
   return (
     <>
       <button
-        // Signed in: a 24px avatar and the name, opening the account menu.
-        className="flex w-full min-w-0 items-center gap-2 rounded-nav px-1 py-1.5 text-start type-body-reduced text-primary hover:bg-quinary aria-expanded:bg-quinary"
+        // Compact: circular avatar in the top player bar; default: full sidebar row.
+        className={
+          compact
+            ? 'grid size-7 flex-none place-items-center rounded-full ring-1 ring-white/15 transition-opacity hover:opacity-90 aria-expanded:ring-key'
+            : 'flex w-full min-w-0 items-center gap-2 rounded-nav px-1 py-1.5 text-start type-body-reduced text-primary hover:bg-quinary aria-expanded:bg-quinary'
+        }
         aria-haspopup="menu"
         aria-expanded={anchor !== null}
+        aria-label={compact ? `Account (${active.name})` : undefined}
+        title={compact ? active.name : undefined}
         onClick={(event) => setAnchor(anchor ? null : event.currentTarget)}
       >
-        <Avatar src={active.avatarUrl} name={active.name} size={24} />
-        <span className="min-w-0 flex-1 truncate">{active.name}</span>
-        {multiple && <ChevronsUpDown size={14} strokeWidth={2} className="flex-none text-secondary" />}
+        <Avatar src={active.avatarUrl} name={active.name} size={compact ? 24 : 24} />
+        {!compact && <span className="min-w-0 flex-1 truncate">{active.name}</span>}
+        {!compact && multiple && <ChevronsUpDown size={14} strokeWidth={2} className="flex-none text-secondary" />}
       </button>
       {anchor && (
-        <Menu anchor={anchor} placement="above-start" onClose={close} label="Account">
+        <Menu anchor={anchor} placement={placement} onClose={close} label="Account">
           {auth.accounts.map((account) => (
             <div key={account.authUser} role="group" aria-label={account.email ?? account.name}>
               <MenuHeader>{account.email ?? account.name}</MenuHeader>

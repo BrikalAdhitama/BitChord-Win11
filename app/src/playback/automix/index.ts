@@ -22,6 +22,10 @@ export { AUTOMIX_BARS } from './choices';
 
 export interface AutomixGraph {
   ctx: AudioContext;
+  /** Unity-gain pre-master bus feeding both master volume and the real-time visualizer tap. */
+  preMaster: GainNode;
+  /** Real-time FFT analyser tapped pre-master so quiet playback stays responsive. */
+  analyser: AnalyserNode;
   /** The user's volume and mute. */
   master: GainNode;
   decks: Deck[];
@@ -41,9 +45,18 @@ export function createAutomixGraph(
 ): AutomixGraph {
   const ctx = new AudioContext({ latencyHint: 'playback' });
   void ctx.resume();
+  const preMaster = new GainNode(ctx, { gain: 1 });
   const master = new GainNode(ctx, { gain: 1 });
+  const analyser = new AnalyserNode(ctx, {
+    fftSize: 256,
+    smoothingTimeConstant: 0.78,
+    minDecibels: -82,
+    maxDecibels: -14,
+  });
+  preMaster.connect(master);
+  preMaster.connect(analyser);
   master.connect(ctx.destination);
-  const decks = audios.map((audio, n) => new Deck(n === 0 ? 'A' : 'B', ctx, audio, master));
+  const decks = audios.map((audio, n) => new Deck(n === 0 ? 'A' : 'B', ctx, audio, preMaster));
   const dj = new AutoDJ({ ctx, ...host(decks) }, onUpdate);
-  return { ctx, master, decks, dj };
+  return { ctx, preMaster, analyser, master, decks, dj };
 }

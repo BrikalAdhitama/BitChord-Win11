@@ -223,6 +223,137 @@
     --skeleton-shimmer: #ffffff14;
 }
 
+/*
+ * Typed color tokens so switching songs in Adaptive Cover Art mode smoothly
+ * crossfades chrome, gradients, cards, borders and accent colors on the GPU.
+ */
+@property --win-chrome-bg { syntax: '<color>'; inherits: true; initial-value: #1c1c1e; }
+@property --win-content-top { syntax: '<color>'; inherits: true; initial-value: #242427; }
+@property --win-content-bottom { syntax: '<color>'; inherits: true; initial-value: #1c1c1f; }
+@property --win-panel-bg { syntax: '<color>'; inherits: true; initial-value: #222225; }
+@property --win-lcd-bg { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.055); }
+@property --win-input-bg { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.055); }
+@property --win-card-bg { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.045); }
+@property --win-nav-selected { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.08); }
+@property --win-stroke { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.1); }
+@property --win-divider { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.09); }
+@property --win-accent { syntax: '<color>'; inherits: true; initial-value: #d99f77; }
+@property --win-accent-hover { syntax: '<color>'; inherits: true; initial-value: #e5b391; }
+@property --win-accent-pressed { syntax: '<color>'; inherits: true; initial-value: #c98c62; }
+@property --win-accent-solid { syntax: '<color>'; inherits: true; initial-value: #a76c44; }
+@property --win-icon-top { syntax: '<color>'; inherits: true; initial-value: #c88d65; }
+@property --win-icon-bottom { syntax: '<color>'; inherits: true; initial-value: #734c33; }
+
+/*
+ * BitChord Desktop Windows 11 Edition: top player bar + left tinted sidebar +
+ * live Windows 11 Desktop Accent Color / Adaptive Cover Art matte palette.
+ */
+:root[data-win-chrome='true'] {
+  --web-navigation-width: 230px;
+  --win-topbar-height: 52px;
+  --win-chrome-bg: #1c1c1e;
+  --win-content-top: #242427;
+  --win-content-bottom: #1c1c1f;
+  --win-panel-bg: #222225;
+  --win-lcd-bg: rgba(255, 255, 255, 0.055);
+  --win-input-bg: rgba(255, 255, 255, 0.055);
+  --win-card-bg: rgba(255, 255, 255, 0.045);
+  --win-nav-selected: rgba(255, 255, 255, 0.08);
+  --win-stroke: rgba(255, 255, 255, 0.1);
+  --win-divider: rgba(255, 255, 255, 0.1);
+}
+
+:root[data-win-chrome='true'][data-theme='light'] {
+  --win-chrome-bg: #f3f3f5;
+  --win-content-top: #ffffff;
+  --win-content-bottom: #fafafa;
+  --win-panel-bg: #f7f7f9;
+  --win-lcd-bg: rgba(0, 0, 0, 0.045);
+  --win-input-bg: rgba(0, 0, 0, 0.045);
+  --win-card-bg: rgba(0, 0, 0, 0.035);
+  --win-nav-selected: rgba(60, 60, 67, 0.1);
+  --win-stroke: rgba(0, 0, 0, 0.09);
+  --win-divider: rgba(0, 0, 0, 0.12);
+}
+
+:root[data-theme='dark'][data-win11='true'],
+:root[data-win11='true'] {
+  --font-family: 'Segoe UI Variable', 'Segoe UI', 'DM Sans', system-ui, -apple-system, Roboto, sans-serif;
+  transition:
+    --win-chrome-bg 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    --win-content-top 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    --win-content-bottom 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    --win-panel-bg 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    --win-lcd-bg 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    --win-input-bg 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    --win-card-bg 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    --win-nav-selected 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    --win-stroke 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    --win-divider 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    --win-accent 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    --win-accent-hover 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    --win-accent-pressed 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    --win-accent-solid 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    --win-icon-top 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    --win-icon-bottom 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Live Windows 11 palette defaults (overridden immediately at runtime from desktop.win11Theme). */
+  --win-chrome-bg: #2c231d;
+  --win-content-top: #362c25;
+  --win-content-bottom: #2a221d;
+  --win-panel-bg: #2f2620;
+  --win-lcd-bg: #3b322c;
+  --win-input-bg: #3b322c;
+  --win-card-bg: #40362f;
+  --win-nav-selected: #4c3b2f;
+  --win-stroke: #423934;
+  --win-divider: #463d37;
+  --win-accent: #d99f77;
+  --win-accent-rgb: 217, 159, 119;
+  --win-accent-hover: #e5b391;
+  --win-accent-pressed: #c98c62;
+  --win-accent-solid: #a76c44;
+  --win-accent-on-fill: #141416;
+  --win-icon-top: #c88d65;
+  --win-icon-bottom: #734c33;
+
+  --pageBG: var(--win-content-top);
+  --pageBG-rgb: 44, 35, 29;
+
+  --systemPrimary: #f3f3f3;
+  --systemSecondary: #aeaeb4;
+  --systemTertiary: #808088;
+  --systemQuaternary: rgba(255, 255, 255, 0.12);
+  --systemQuinary: rgba(255, 255, 255, 0.06);
+
+  --keyColor: var(--win-accent);
+  --keyColor-rgb: var(--win-accent-rgb);
+  --keyColor-rollover: var(--win-accent-hover);
+  --keyColor-pressed: var(--win-accent-pressed);
+  --keyColorBG: var(--win-accent-solid);
+  --selectionColor: var(--win-accent-solid);
+
+  --labelDivider: var(--win-divider);
+  --vibrantDivider: var(--win-stroke);
+  --navSidebarSelectedState: var(--win-nav-selected);
+  --tracklistHoverColor: rgba(255, 255, 255, 0.065);
+  --shelfBG: rgba(255, 255, 255, 0.045);
+  --opaqueShelfBG: var(--win-card-bg);
+  --footerBg: var(--win-chrome-bg);
+  --genericJoeColor: var(--win-card-bg);
+  --searchBarBorderColor: var(--win-stroke);
+
+  --glassMaterialBackground: color-mix(in srgb, var(--win-panel-bg) 94%, transparent);
+  --menuMaterialBackground: color-mix(in srgb, var(--win-chrome-bg) 95%, transparent);
+  --systemStandardThinMaterialSover: color-mix(in srgb, var(--win-chrome-bg) 90%, transparent);
+  --systemStandardThickMaterialSover: color-mix(in srgb, var(--win-chrome-bg) 96%, transparent);
+  --systemHeaderMaterialSover: color-mix(in srgb, var(--win-content-top) 92%, transparent);
+  --liquidGlassTint: color-mix(in srgb, var(--win-chrome-bg) 82%, transparent);
+
+  --button-pill-background-color: var(--win-accent);
+  --button-pill-color: var(--win-accent-on-fill);
+}
+
 /* Increased contrast: drop the translucency, as Apple's _IC tokens do. */
 @media (prefers-contrast: more) {
   :root {

@@ -109,6 +109,7 @@ export function flushDesktopSettings(): void {
 // ---- The tray icon & custom glass popup -------------------------------------
 
 let tray: Tray | null = null;
+let customTrayIcon: Electron.NativeImage | null = null;
 let trayPopup: BrowserWindow | null = null;
 let trayPopupReady = false;
 let trayIpcInstalled = false;
@@ -502,7 +503,7 @@ function refreshTrayMenu(): void {
 function buildTray(getWindow: () => BrowserWindow | null, create: () => void): Tray {
   trayWindowGetter = getWindow;
   trayWindowCreator = create;
-  const icon = new Tray(trayImage());
+  const icon = new Tray(customTrayIcon ?? trayImage());
   tray = icon;
   refreshTrayMenu();
   ensureTrayPopup();
@@ -538,6 +539,11 @@ function syncTray(getWindow: () => BrowserWindow | null, create: () => void): vo
     tray = null;
     destroyTrayPopup();
   }
+}
+
+export function setTrayIcon(icon: Electron.NativeImage | null): void {
+  customTrayIcon = icon;
+  if (tray) tray.setImage(icon ?? trayImage());
 }
 
 export function updateTrayPlayback(raw: unknown): void {

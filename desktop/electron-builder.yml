@@ -3,7 +3,7 @@
 # .github/workflows/desktop.yml, one runner per OS.
 appId: in.bitchord.desktop
 productName: BitChord
-copyright: Copyright © Kushagra Singh
+copyright: Copyright © Kushagra Singh · Win11 Edition by BrikalAdhitama
 directories:
   output: release
   buildResources: build
@@ -19,7 +19,7 @@ asar: true
 asarUnpack:
   - out/*.node
 npmRebuild: false
-artifactName: ${productName}-${version}-${os}-${arch}.${ext}
+artifactName: BitChord-Win11-${version}-${os}-${arch}.${ext}
 
 win:
   target:

@@ -7,11 +7,20 @@
       // so www goes there before anything loads, keeping its path and query.
       if (location.hostname === 'www.bitchord.in') location.replace('https://bitchord.in' + location.pathname + location.search + location.hash);
       try {
+        var isWin = !!(window.bitchordDesktop && window.bitchordDesktop.platform === 'win32');
+        if (isWin) document.documentElement.dataset.winChrome = 'true';
         var t = localStorage.getItem('bitchord:theme');
-        // Dark unless the listener chose otherwise; "system" follows the OS.
-        if (t === 'system') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        else if (t !== 'light') t = 'dark';
-        document.documentElement.dataset.theme = t;
+        if (isWin && !localStorage.getItem('bitchord:win11-theme-v1') && t !== 'light') t = 'win11';
+        if (!t && isWin) t = 'win11';
+        if (t === 'win11') {
+          document.documentElement.dataset.theme = 'dark';
+          document.documentElement.dataset.win11 = 'true';
+        } else {
+          // Dark unless the listener chose otherwise; "system" follows the OS.
+          if (t === 'system') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          else if (t !== 'light') t = 'dark';
+          document.documentElement.dataset.theme = t;
+        }
       } catch {}
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />

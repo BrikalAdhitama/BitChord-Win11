@@ -592,7 +592,7 @@ async function save(
       animatedArtExt,
     });
     if (!silent) {
-      toast(`Downloaded “${name}”`, { label: 'Show', run: () => void desktop!.downloads!.reveal(path) }, 5000);
+      toast(`Saved “${name}” for offline playback`);
     }
     return;
   }

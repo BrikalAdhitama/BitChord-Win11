@@ -608,6 +608,24 @@ export async function karaokeRoute() {
   return { ctx: g.ctx, deck: g.decks[active]!, audio: decks[active]!.audio };
 }
 
+/** Synchronous access to the Web Audio FFT analyser when the graph is already mounted. */
+export function getVisualizerAnalyser(): AnalyserNode | null {
+  return graph?.analyser ?? null;
+}
+
+/**
+ * Ensures the pre-master FFT AnalyserNode is mounted for real-time audio visualization.
+ * Never opens an AudioContext before playback starts or while Bit-Perfect / Connect remote is active.
+ */
+export async function ensureVisualizerAnalyser(): Promise<AnalyserNode | null> {
+  if (!decks || remote()) return null;
+  if (decks[active]?.engine.isExclusiveActive()) return null;
+  const g = await ensureAutomix();
+  if (!g) return null;
+  if (g.ctx.state === 'suspended') void g.ctx.resume();
+  return g.analyser;
+}
+
 // Karaoke's session (playback/karaoke) loads the first time it is turned on.
 let stopKaraoke: (() => void) | null = null;
 /** The song Karaoke was switched on for: it is a choice for one song, as on the phone. */
@@ -2461,6 +2479,7 @@ function bindElement(deck: Deck, n: number) {
   };
   element.addEventListener('playing', () => {
     set('playing');
+    if (graph && graph.ctx.state === 'suspended') void graph.ctx.resume();
     if (inFront() && !remote() && automixDeferred) syncAutomix();
   });
   element.addEventListener('pause', () => {

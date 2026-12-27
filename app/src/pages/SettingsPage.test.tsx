@@ -82,6 +82,11 @@ describe('SettingsPage colophon', () => {
     act(() => devLink.click());
     expect(mockOpenExternal).toHaveBeenCalledWith('https://github.com/TeamBitChord/BitChord-PC/graphs/contributors');
 
+    expect(footer!.textContent).toContain('Win11 Edition by');
+    const win11AuthorLink = Array.from(footer!.querySelectorAll('a')).find((a) => a.textContent === 'BrikalAdhitama')!;
+    act(() => win11AuthorLink.click());
+    expect(mockOpenExternal).toHaveBeenCalledWith('https://github.com/BrikalAdhitama');
+
     const input = host.querySelector('input[aria-label="Search settings"]') as HTMLInputElement;
     act(() => {
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;

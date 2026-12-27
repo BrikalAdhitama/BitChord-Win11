@@ -200,6 +200,17 @@ contextBridge.exposeInMainWorld('bitchordDesktop', {
     // macOS only: its native traffic lights, hidden while the full-screen player covers the window.
     setVisible: (on: boolean) => ipcRenderer.send('window:set-buttons-visible', on),
   },
+  win11Theme: {
+    get: () => ipcRenderer.invoke('bitchord-theme:get'),
+    setMode: (mode: 'win11' | 'cover' | 'dark' | 'light' | 'system') => ipcRenderer.invoke('bitchord-theme:set-mode', mode),
+    setCoverAccent: (accent: { iconTop: string; iconBottom: string; chromeBg: string } | null) =>
+      ipcRenderer.invoke('bitchord-theme:set-cover-accent', accent),
+    onChange: (callback: (snapshot: unknown) => void) => {
+      const handler = (_event: unknown, value: unknown) => callback(value);
+      ipcRenderer.on('bitchord-theme:changed', handler);
+      return () => ipcRenderer.removeListener('bitchord-theme:changed', handler);
+    },
+  },
   window: {
     state: () => ipcRenderer.invoke('bitchord-window:state'),
     setFullScreen: (on: boolean) => ipcRenderer.invoke('bitchord-window:set-fullscreen', on),

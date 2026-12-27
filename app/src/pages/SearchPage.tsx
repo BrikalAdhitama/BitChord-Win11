@@ -4,7 +4,9 @@ import { useSearchParams } from 'react-router';
 import { searchAddons } from '@/addons/resolve';
 import { addonName, ensureAddonsLoaded, useAddons } from '@/addons/store';
 import { TrackList } from '@/components/music/TrackList';
+import { CircleLockup, SquareLockup } from '@/components/music/Lockups';
 import { config } from '@/config';
+import type { MusicSearchFilter } from '@/data/music/api';
 import type { Track } from '@/data/music/types';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { Artwork } from '@/components/music/Artwork';
@@ -15,13 +17,14 @@ import { SearchField } from '@/components/music/SearchField';
 import { Shelves } from '@/components/music/ShelfView';
 import { TrackMenu } from '@/components/music/TrackMenu';
 import { EmptyState, LoadError, NeedsExtension } from '@/components/music/States';
-import { useCategories, useSearch, useYouTubeReady } from '@/data/music/queries';
+import { useCategories, useFilteredSearch, useSearch, useYouTubeReady } from '@/data/music/queries';
 import type { MusicItem, SearchResults, Shelf } from '@/data/music/types';
 import { isMusicItemCurrent, isTrackRowCurrent } from '@/components/music/nowPlayingMatch';
 import { PlayingIndicator } from '@/components/music/PlayingIndicator';
 import { SkeletonBlock, SkeletonLine } from '@/components/Skeleton';
 import { ShelfSkeleton } from '@/skeletons/ShelfSkeleton';
 import { usePlayer } from '@/state/player';
+import { seeAllGrid } from './pageStyles';
 
 const KIND_LABEL: Record<MusicItem['kind'], string> = {
   song: 'Song',
@@ -35,17 +38,30 @@ const KIND_LABEL: Record<MusicItem['kind'], string> = {
   unknown: '',
 };
 
-/** Apple's result shelves, in its order, from results grouped by kind. */
+/** YouTube Music shelves — Songs lead right under Top Results, while Videos stay neatly at the bottom so no covers/MVs go missing. */
 function shelvesFor(results: SearchResults): Shelf[] {
   const shelf = (title: string, items: MusicItem[], layout: Shelf['layout']): Shelf | null =>
     items.length ? { title, strapline: null, layout, items, seeAll: null } : null;
   return [
+    shelf('Songs', results.songs, 'tracks'),
     shelf('Artists', results.artists, 'circle'),
     shelf('Albums', results.albums, 'square'),
-    shelf('Songs', results.songs, 'tracks'),
     shelf('Playlists', results.playlists, 'square'),
     shelf('Videos', results.videos, 'video'),
   ].filter((s): s is Shelf => !!s);
+}
+
+const MUSIC_FILTERS: { value: MusicSearchFilter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'song', label: 'Songs' },
+  { value: 'video', label: 'Videos' },
+  { value: 'album', label: 'Albums' },
+  { value: 'artist', label: 'Artists' },
+  { value: 'playlist', label: 'Playlists' },
+];
+
+function parseFilter(raw: string | null): MusicSearchFilter {
+  return raw === 'song' || raw === 'video' || raw === 'album' || raw === 'artist' || raw === 'playlist' ? raw : 'all';
 }
 
 const sectionTitle = 'mx-(--body-gutter) mt-3 type-title-2-emphasized';
@@ -141,7 +157,36 @@ function ResultsSkeleton() {
   );
 }
 
-function Results({ query }: { query: string }) {
+function FilteredResults({ query, filter }: { query: string; filter: Exclude<MusicSearchFilter, 'all'> }) {
+  const search = useFilteredSearch(query, filter);
+  if (search.isError) return <LoadError error={search.error} onRetry={() => void search.refetch()} />;
+  if (!search.data) return <ResultsSkeleton />;
+  const items = search.data;
+  if (!items.length) {
+    return <EmptyState title="No Results" detail={`No YouTube Music ${filter}s found for “${query}”.`} />;
+  }
+  if (filter === 'song' || filter === 'video') {
+    const tracks = items.map((item) => toTrack(item));
+    return (
+      <section aria-label={filter === 'song' ? 'Songs' : 'Videos'} className="mt-3">
+        <TrackList tracks={tracks} variant="playlist" source={{ title: `Search: ${query}`, type: 'search' }} />
+      </section>
+    );
+  }
+  return (
+    <section aria-label={filter} className="mt-4">
+      <ul className={seeAllGrid}>
+        {items.map((item) => (
+          <li key={item.id}>
+            {filter === 'artist' ? <CircleLockup item={item} /> : <SquareLockup item={item} frame={1} />}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function AllResults({ query }: { query: string }) {
   const search = useSearch(query);
   if (search.isError) return <LoadError error={search.error} onRetry={() => void search.refetch()} />;
   if (!search.data) return <ResultsSkeleton />;
@@ -165,6 +210,10 @@ function Results({ query }: { query: string }) {
       <Shelves shelves={shelves} />
     </>
   );
+}
+
+function Results({ query, filter }: { query: string; filter: MusicSearchFilter }) {
+  return filter === 'all' ? <AllResults query={query} /> : <FilteredResults query={query} filter={filter} />;
 }
 
 function Landing() {
@@ -218,33 +267,67 @@ function AddonResults({ query }: { query: string }) {
 const scopeButton =
   'rounded-[7px] px-3 py-[3px] type-callout-emphasized text-secondary aria-pressed:bg-segmented-selected aria-pressed:text-primary aria-pressed:shadow-[0_1px_3px_rgb(0_0_0/0.12)]';
 
-/** YouTube Music or your addons, under the field (the phone's search source chips). Desktop, with an addon on. */
-function ScopePicker({ scope, onChange }: { scope: 'music' | 'addons'; onChange: (scope: 'music' | 'addons') => void }) {
+/** YouTube Music vs Addons scope + pure YT Music category filter pills (All / Songs / Albums / Artists / Playlists). */
+function SearchControls({
+  scope,
+  filter,
+  showFilters,
+  onScopeChange,
+  onFilterChange,
+}: {
+  scope: 'music' | 'addons';
+  filter: MusicSearchFilter;
+  showFilters: boolean;
+  onScopeChange: (scope: 'music' | 'addons') => void;
+  onFilterChange: (filter: MusicSearchFilter) => void;
+}) {
   const anyAddon = useAddons((s) => s.sources.some((x) => x.enabled));
   useEffect(() => void ensureAddonsLoaded(), []);
-  if (!config.desktop || !anyAddon) return null;
+  const showScope = config.desktop && anyAddon;
+  if (!showScope && !showFilters) return null;
   return (
-    <div className="mx-(--body-gutter) mt-1 flex">
-      <div className="inline-flex gap-0.5 rounded-[9px] bg-segmented p-0.5" role="group" aria-label="Search in">
-        <button className={scopeButton} aria-pressed={scope === 'music'} onClick={() => onChange('music')}>
-          YouTube Music
-        </button>
-        <button className={scopeButton} aria-pressed={scope === 'addons'} onClick={() => onChange('addons')}>
-          Addons
-        </button>
-      </div>
+    <div className="mx-(--body-gutter) mt-1 flex flex-wrap items-center gap-2.5">
+      {showScope && (
+        <div className="inline-flex gap-0.5 rounded-[9px] bg-segmented p-0.5" role="group" aria-label="Search in">
+          <button className={scopeButton} aria-pressed={scope === 'music'} onClick={() => onScopeChange('music')}>
+            YouTube Music
+          </button>
+          <button className={scopeButton} aria-pressed={scope === 'addons'} onClick={() => onScopeChange('addons')}>
+            Addons
+          </button>
+        </div>
+      )}
+      {scope === 'music' && showFilters && (
+        <div className="inline-flex flex-wrap gap-1 rounded-[9px] bg-segmented p-0.5" role="group" aria-label="Filter music results">
+          {MUSIC_FILTERS.map((opt) => (
+            <button
+              key={opt.value}
+              className={scopeButton}
+              aria-pressed={filter === opt.value}
+              onClick={() => onFilterChange(opt.value)}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
-/** Search (report §6): a sticky bar with the field, then categories or grouped results. */
+/** Search (report §6): a sticky bar with the field, then categories or pure YouTube Music results. */
 export default function SearchPage() {
   const { missing } = useYouTubeReady();
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
   const scope = config.desktop && params.get('in') === 'addons' ? 'addons' : 'music';
-  const setSearch = (q: string, nextScope = scope) =>
-    setParams({ ...(q ? { q } : {}), ...(nextScope === 'addons' ? { in: 'addons' } : {}) });
+  const filter = parseFilter(params.get('filter'));
+  const setSearch = (q: string, nextScope = scope, nextFilter = filter) =>
+    setParams({
+      ...(q ? { q } : {}),
+      ...(nextScope === 'addons' ? { in: 'addons' } : {}),
+      ...(nextScope === 'music' && nextFilter !== 'all' ? { filter: nextFilter } : {}),
+    });
 
   return (
     <>
@@ -256,7 +339,13 @@ export default function SearchPage() {
       <div className="sticky top-0 z-[calc(var(--z-default)+5)] flex justify-center px-(--body-gutter) py-3 before:absolute before:inset-0 before:-z-1 before:bg-header-material before:[backdrop-filter:saturate(180%)_blur(20px)]">
         <SearchField initial={query} onSearch={(q) => setSearch(q)} />
       </div>
-      <ScopePicker scope={scope} onChange={(next) => setSearch(query, next)} />
+      <SearchControls
+        scope={scope}
+        filter={filter}
+        showFilters={query.trim().length > 0}
+        onScopeChange={(next) => setSearch(query, next, filter)}
+        onFilterChange={(next) => setSearch(query, scope, next)}
+      />
       {scope === 'addons' ? (
         query ? (
           <AddonResults query={query} />
@@ -266,7 +355,7 @@ export default function SearchPage() {
       ) : missing ? (
         <NeedsExtension what="and search YouTube Music" />
       ) : query ? (
-        <Results query={query} />
+        <Results query={query} filter={filter} />
       ) : (
         <Landing />
       )}

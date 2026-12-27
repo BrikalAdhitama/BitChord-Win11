@@ -111,6 +111,35 @@ interface WindowControls {
   setVisible?(on: boolean): void;
 }
 
+export interface Win11Palette {
+  colorKey: string;
+  rawHex: string;
+  surfaceTint: string;
+  chromeBg: string;
+  contentTop: string;
+  contentBottom: string;
+  panelBg: string;
+  lcdBg: string;
+  inputBg: string;
+  cardBg: string;
+  navSelected: string;
+  stroke: string;
+  divider: string;
+  accent: string;
+  accentRgb: string;
+  accentHover: string;
+  accentPressed: string;
+  accentSolid: string;
+  accentOnFill: string;
+  iconTop: string;
+  iconBottom: string;
+}
+
+export interface Win11ThemeSnapshot {
+  available: boolean;
+  palette: Win11Palette;
+}
+
 interface DesktopWindow {
   state(): Promise<{ maximized: boolean; fullscreen: boolean }>;
   setFullScreen(on: boolean): Promise<boolean>;
@@ -236,6 +265,12 @@ interface DesktopApi {
     sendTrayRpcResult?(result: TrayRpcResult): void;
   };
   windowControls?: WindowControls;
+  win11Theme?: {
+    get(): Promise<Win11ThemeSnapshot | null>;
+    setMode(mode: 'win11' | 'cover' | 'dark' | 'light' | 'system'): Promise<Win11ThemeSnapshot | null>;
+    setCoverAccent?(accent: { iconTop: string; iconBottom: string; chromeBg: string } | null): Promise<void>;
+    onChange(callback: (snapshot: Win11ThemeSnapshot) => void): () => void;
+  };
   window?: DesktopWindow;
   openExternal?(url: string): void;
   exclusiveAudio?: {

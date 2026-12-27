@@ -1,6 +1,7 @@
 ﻿import { lazy, Suspense, useEffect, useState } from 'react';
-import { AudioLines, ChevronRight, Gauge, Layers, Link2, Palette, PenTool, Quote, ShieldCheck } from 'lucide-react';
+import { Activity, AudioLines, ChevronRight, Gauge, Layers, Link2, Palette, PenTool, Quote, ShieldCheck } from 'lucide-react';
 import { config } from '@/config';
+import { desktop } from '@/desktop';
 import { PageHeader } from '@/components/PageHeader';
 import { useAppleSettings, type MotionQuality } from '@/data/apple/motionArt';
 import {
@@ -14,14 +15,30 @@ import { queryClient } from '@/lib/queryClient';
 import { useLyricsSettings } from '@/lyrics/settings';
 import { AppleMusicToggles, LyricSourcesAccess, Toggle } from './IntegrationSettings';
 import { settingsUi } from './settingsStyles';
-import { useUi, type FullScreenTheme, type ThemePreference } from '@/state/ui';
+import { useUi, type FullScreenTheme, type ThemePreference, type VisualizerMode } from '@/state/ui';
 
 const LyricsSettings = lazy(() => import('@/shell/LyricsSettings').then((m) => ({ default: m.LyricsSettings })));
 
-const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
-  { value: 'dark', label: 'Dark' },
-  { value: 'system', label: 'System' },
-  { value: 'light', label: 'Light' },
+const THEME_OPTIONS: { value: ThemePreference; label: string }[] =
+  desktop?.platform === 'win32'
+    ? [
+        { value: 'win11', label: 'Win 11 Auto' },
+        { value: 'cover', label: 'Cover Art' },
+        { value: 'dark', label: 'Dark' },
+        { value: 'system', label: 'System' },
+        { value: 'light', label: 'Light' },
+      ]
+    : [
+        { value: 'cover', label: 'Cover Art' },
+        { value: 'dark', label: 'Dark' },
+        { value: 'system', label: 'System' },
+        { value: 'light', label: 'Light' },
+      ];
+
+const VISUALIZER_OPTIONS: { value: VisualizerMode; label: string }[] = [
+  { value: 'off', label: 'Off' },
+  { value: 'minimal', label: 'Minimal' },
+  { value: 'vivid', label: 'Expressive' },
 ];
 
 const FULLSCREEN_THEME_OPTIONS: { value: FullScreenTheme; label: string }[] = [
@@ -187,6 +204,10 @@ export default function AppearanceSettingsPage() {
   const [lyrics, setLyrics] = useState(false);
   const theme = useUi((s) => s.theme);
   const setTheme = useUi((s) => s.setTheme);
+  const win11Palette = useUi((s) => s.win11Palette);
+  const coverPalette = useUi((s) => s.coverPalette);
+  const visualizer = useUi((s) => s.visualizer);
+  const setVisualizer = useUi((s) => s.setVisualizer);
   const fullScreenTheme = useUi((s) => s.fullScreenTheme);
   const setFullScreenTheme = useUi((s) => s.setFullScreenTheme);
   const motion = useAppleSettings((s) => s.motion);
@@ -199,10 +220,56 @@ export default function AppearanceSettingsPage() {
       <PageHeader title="Appearance" back fallback="/settings" />
       <div className={settingsUi.body}>
         <section className={settingsUi.group}>
-          <div className={`${settingsUi.row} gap-4`}>
+          <div className={`${settingsUi.controlRow} flex-wrap gap-4`}>
             <span className={settingsUi.rowIcon} aria-hidden="true"><Palette size={18} /></span>
-            <span className={settingsUi.rowLabel}>Theme</span>
+            <span className={settingsUi.rowText}>
+              <span>Theme &amp; Icon Color</span>
+              <span className={`${settingsUi.rowDetail} flex items-center gap-1.5`}>
+                {theme === 'cover' ? (
+                  coverPalette ? (
+                    <>
+                      <span
+                        className="inline-block size-2.5 flex-none rounded-full border border-white/25"
+                        style={{ backgroundColor: coverPalette.accent }}
+                        aria-hidden="true"
+                      />
+                      <span>Adapting matte UI &amp; taskbar icon smoothly to the playing album cover ({coverPalette.rawHex}).</span>
+                    </>
+                  ) : (
+                    <>
+                      {win11Palette && (
+                        <span
+                          className="inline-block size-2.5 flex-none rounded-full border border-white/25"
+                          style={{ backgroundColor: win11Palette.accent }}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span>Adapts smoothly to each song&apos;s album cover (using your Windows 11 accent while idle).</span>
+                    </>
+                  )
+                ) : theme === 'win11' && win11Palette ? (
+                  <>
+                    <span
+                      className="inline-block size-2.5 flex-none rounded-full border border-white/25"
+                      style={{ backgroundColor: win11Palette.accent }}
+                      aria-hidden="true"
+                    />
+                    <span>Matching Windows 11 Desktop accent ({win11Palette.rawHex}) &amp; dynamic taskbar/tray icon.</span>
+                  </>
+                ) : (
+                  <span>Choose Win 11 Auto or Cover Art for a calm matte tinted UI &amp; dynamic taskbar icon.</span>
+                )}
+              </span>
+            </span>
             <SegmentedPills label="Theme" value={theme} options={THEME_OPTIONS} onChange={setTheme} />
+          </div>
+          <div className={`${settingsUi.row} gap-4`}>
+            <span className={settingsUi.rowIcon} aria-hidden="true"><Activity size={18} /></span>
+            <span className={settingsUi.rowText}>
+              <span>Audio Visualizer</span>
+              <span className={settingsUi.rowDetail}>Minimal real-time spectrum bars in the player bar and subtle bass glow in Full Screen.</span>
+            </span>
+            <SegmentedPills label="Audio Visualizer" value={visualizer} options={VISUALIZER_OPTIONS} onChange={setVisualizer} />
           </div>
         </section>
 

@@ -11,7 +11,13 @@ import { cancelPairing, pairWith, rescan, takeBack, transferTo, useConnect } fro
  * Lit while a phone is the one playing. Pairing starts here, and its code
  * shows here until the phone accepts.
  */
-export function DevicesButton({ className }: { className: string }) {
+export function DevicesButton({
+  className,
+  placement = 'above-end',
+}: {
+  className: string;
+  placement?: 'above-end' | 'below-end';
+}) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const ref = useRef<HTMLButtonElement>(null);
   const remote = useConnect((s) => s.remote);
@@ -29,7 +35,7 @@ export function DevicesButton({ className }: { className: string }) {
         <Smartphone size={18} strokeWidth={1.75} className={remote ? 'text-[var(--color-key,#fa2d48)]' : undefined} />
       </button>
       {anchor && (
-        <Menu anchor={anchor} placement="above-end" label="Devices" onClose={() => setAnchor(null)} panelClassName="w-[300px]">
+        <Menu anchor={anchor} placement={placement} label="Devices" onClose={() => setAnchor(null)} panelClassName="w-[300px]">
           <DevicesPanel onDone={() => setAnchor(null)} />
         </Menu>
       )}

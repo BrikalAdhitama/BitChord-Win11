@@ -1,4 +1,7 @@
-﻿import { useEffect, useRef, useState } from 'react';
+﻿import { Minus, Square, X } from 'lucide-react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useLocation } from 'react-router';
+import { LogoMark } from '@/components/icons/LogoMark';
 import {
   BackwardIcon,
   ForwardIcon,
@@ -9,21 +12,83 @@ import {
   RepeatOneIcon,
   ShuffleIcon,
   UpNextIcon,
+  VolumeIcon,
 } from '@/components/icons/Transport';
 import { FavoriteButton } from '@/components/music/FavoriteButton';
 import { PillLoader } from '@/components/PillLoader';
+import { PrefetchLink } from '@/components/PrefetchLink';
 import { TrackMenu } from '@/components/music/TrackMenu';
+import { desktop } from '@/desktop';
 import { highestArtwork } from '@/lib/artwork';
 import { meshPalette } from '@/lib/meshPalette';
 import { usePlayer } from '@/state/player';
 import { DevicesButton } from '@/connect/DevicesButton';
 import { useUi } from '@/state/ui';
+import { AccountButton } from './AccountButton';
 import { preloadFullScreenPlayer } from './fullScreenLoader';
 import { Lcd } from './Lcd';
 import { warmMeshBackdrop } from './MeshBackdrop';
 import { applyPlayerBarMixStyle, prefersReducedMotion, subscribeMixFrame } from './mixSync';
-import { fadeForVolume, VOLUME_LEAVE_GRACE_MS, VolumeControl } from './VolumeControl';
+import { scrollPageToTop } from './navigationMemory';
+import { fadeForVolume, rangeLook, VOLUME_LEAVE_GRACE_MS, VolumeControl } from './VolumeControl';
 import { useVersionSwitching } from './VersionSheen';
+import { nextVolumeFromWheel } from './wheelVolume';
+
+const isWinChrome = desktop?.platform === 'win32';
+const NO_DRAG = { WebkitAppRegion: 'no-drag' } as CSSProperties;
+const DRAG = { WebkitAppRegion: 'drag' } as CSSProperties;
+
+/** Always-visible inline horizontal volume control for the Windows 11 top player bar. */
+function InlineVolumeControl() {
+  const volume = usePlayer((s) => s.volume);
+  const muted = usePlayer((s) => s.muted);
+  const exclusiveActive = usePlayer((s) => Boolean(s.exclusiveState?.active));
+  const setVolume = usePlayer((s) => s.setVolume);
+  const toggleMute = usePlayer((s) => s.toggleMute);
+  const level = muted ? 0 : exclusiveActive ? 1 : volume;
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      const state = usePlayer.getState();
+      const next = nextVolumeFromWheel(state.volume, e.deltaY);
+      if (next === state.volume) return;
+      e.preventDefault();
+      state.setVolume(next);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
+
+  return (
+    <div ref={wrapRef} className="mr-1 flex items-center gap-1.5" style={NO_DRAG}>
+      <button
+        className="grid size-7 place-items-center rounded-[6px] text-secondary transition-colors hover:bg-quinary hover:text-primary"
+        aria-label={muted ? 'Unmute' : 'Mute'}
+        aria-pressed={muted}
+        onClick={toggleMute}
+      >
+        <VolumeIcon level={level} size={18} />
+      </button>
+      <input
+        className={`block h-4 w-[84px] cursor-pointer appearance-none bg-transparent ${rangeLook}`}
+        type="range"
+        min={0}
+        max={1}
+        step={0.01}
+        value={level}
+        disabled={exclusiveActive}
+        aria-label="Volume"
+        style={{ '--fill': `${level * 100}%` } as CSSProperties}
+        onChange={(e) => {
+          if (!exclusiveActive) setVolume(Number(e.currentTarget.value));
+        }}
+      />
+    </div>
+  );
+}
 
 const control = 'grid place-items-center rounded-[6px] transition-colors disabled:opacity-40';
 // Shuffle and repeat: secondary, and white/primary when active (never red key colour).
@@ -38,6 +103,7 @@ const fadingFavorite = `${actionBase} ${fadeForVolume}`;
 
 /** The floating glass player pill (report ┬º1). */
 export function PlayerBar() {
+  const location = useLocation();
   const sidePanel = useUi((s) => s.sidePanel);
   const toggleSidePanel = useUi((s) => s.toggleSidePanel);
   const fullScreenPhase = useUi((s) => s.fullScreenPhase);
@@ -152,6 +218,160 @@ export function PlayerBar() {
       cancelAnimationFrame(revealRafRef.current);
     };
   }, [fullScreenPhase]);
+
+  if (isWinChrome) {
+    const winToggle =
+      'grid size-7 place-items-center rounded-[6px] text-secondary transition-colors hover:bg-quinary hover:text-primary aria-pressed:text-key disabled:opacity-40';
+    const winTransport =
+      'grid size-7 place-items-center rounded-[6px] text-primary transition-colors hover:bg-quinary disabled:opacity-40';
+    const winAction =
+      'grid size-7 place-items-center rounded-[6px] text-secondary transition-colors hover:bg-quinary hover:text-primary aria-pressed:bg-quinary aria-pressed:text-key';
+    const winCtrlBtn =
+      'inline-grid h-full w-11 place-items-center text-secondary transition-colors duration-150 hover:bg-quinary hover:text-primary';
+
+    return (
+      <header
+        className="fixed inset-x-0 top-0 z-(--z-web-chrome) flex h-(--win-topbar-height,52px) items-center bg-[var(--win-chrome-bg,var(--pageBG))] select-none"
+        style={DRAG}
+        role="region"
+        aria-label="Player"
+      >
+        {/* Left brand zone aligned to sidebar width */}
+        <div className="flex w-(--web-navigation-width) flex-none items-center px-4">
+          <PrefetchLink
+            to="/home"
+            state={{ restoreScroll: true }}
+            style={NO_DRAG}
+            className="inline-flex items-center gap-2 rounded-[6px] py-1"
+            aria-label="BitChord, Home"
+            onClick={(e) => {
+              if (location.pathname === '/home') {
+                e.preventDefault();
+                scrollPageToTop();
+              }
+            }}
+          >
+            <LogoMark size={20} className="text-key transition-colors duration-200" />
+            <span className="type-[600_14px/18px] tracking-[-0.01em] text-primary">BitChord</span>
+          </PrefetchLink>
+        </div>
+
+        {/* Left-center transport controls */}
+        <div data-pill-transport className="flex flex-none items-center gap-0.5 pr-3" style={NO_DRAG}>
+          <button
+            className={winToggle}
+            aria-label="Shuffle"
+            aria-pressed={shuffle}
+            onClick={() => (setShufflePulse((n) => n + 1), toggleShuffle())}
+          >
+            <ShuffleIcon size={24} pulse={shufflePulse} />
+          </button>
+          <button className={winTransport} disabled={!hasTrack} aria-label="Previous" onClick={previous}>
+            <BackwardIcon size={23} pulse={prevPulse} />
+          </button>
+          <button
+            className={winTransport}
+            disabled={!hasTrack}
+            aria-label={loading ? 'Loading' : playing ? 'Pause' : 'Play'}
+            onClick={togglePlay}
+          >
+            {loading ? <PillLoader size={19} /> : <PlayPauseIcon playing={playing} size={24} />}
+          </button>
+          <button className={winTransport} disabled={!hasTrack || !hasNext} aria-label="Next" onClick={next}>
+            <ForwardIcon size={23} pulse={nextPulse} />
+          </button>
+          <button
+            className={winToggle}
+            aria-label={repeat === 'one' ? 'Repeat one' : repeat === 'all' ? 'Repeat all' : 'Repeat'}
+            aria-pressed={repeat !== 'off'}
+            onClick={() => (setRepeatPulse((n) => n + 1), cycleRepeat())}
+          >
+            {repeat === 'one' ? <RepeatOneIcon size={24} pulse={repeatPulse} /> : <RepeatIcon size={24} pulse={repeatPulse} />}
+          </button>
+        </div>
+
+        {/* Centered Windows 11 LCD Now Playing Pill */}
+        <div className="flex min-w-0 flex-1 justify-center px-2">
+          <div data-player-pill className="relative h-[42px] w-[min(520px,100%)] rounded-[7px]" style={NO_DRAG}>
+            <div
+              data-pill-catching={catching || undefined}
+              onAnimationEnd={() => setCatching(false)}
+              className={`group/pill relative size-full rounded-[7px] border border-[var(--win-stroke,rgba(255,255,255,0.1))] bg-[var(--win-lcd-bg,rgba(255,255,255,0.055))] py-0.5 pr-2.5 pl-1.5 transition-colors hover:bg-white/[0.08] ${
+                hidden ? 'pointer-events-none invisible' : 'pointer-events-auto visible'
+              } ${hasTrack ? 'cursor-pointer' : ''}`}
+              style={{
+                opacity: contentHidden ? 0 : 1,
+                transform: pressed && !hidden && !catching ? 'scale(0.992)' : undefined,
+                transition: 'transform 0.2s var(--spring-soft), opacity 0.16s ease-out, background-color 0.15s ease',
+              }}
+              onPointerEnter={warmFullScreenAssets}
+              onFocus={warmFullScreenAssets}
+              onPointerDown={(e) => {
+                if (!hasTrack) return;
+                if ((e.target as HTMLElement).closest('button, a, input, [data-scrubber]')) return;
+                setPressed(true);
+              }}
+              onPointerUp={() => setPressed(false)}
+              onPointerCancel={() => setPressed(false)}
+              onPointerLeave={() => setPressed(false)}
+              onClick={(e) => {
+                if (!hasTrack) return;
+                if ((e.target as HTMLElement).closest('button, a, input, [data-scrubber]')) return;
+                setPressed(false);
+                setFullScreen(true);
+              }}
+            >
+              <Lcd compact />
+            </div>
+          </div>
+        </div>
+
+        {/* Right utility icons: inline volume, favorite, menu, mobile connect, lyrics, queue, avatar, window controls */}
+        <div className="flex h-full flex-none items-center gap-1 pl-2" style={NO_DRAG}>
+          <InlineVolumeControl />
+          <FavoriteButton videoId={videoId} className={winAction} />
+          {track && <TrackMenu track={track} className={winAction} placement="below-end" variant="now-playing" />}
+          <DevicesButton className={winAction} placement="below-end" />
+          <button
+            className={winAction}
+            aria-label="Lyrics"
+            aria-pressed={sidePanel === 'lyrics'}
+            onClick={() => toggleSidePanel('lyrics')}
+          >
+            {sidePanel === 'lyrics' ? <LyricsActiveIcon size={17} /> : <LyricsIcon size={17} />}
+          </button>
+          <button
+            className={winAction}
+            aria-label="Up Next"
+            aria-pressed={sidePanel === 'up-next'}
+            onClick={() => toggleSidePanel('up-next')}
+          >
+            <UpNextIcon size={17} />
+          </button>
+          <div className="mx-1 flex items-center">
+            <AccountButton compact placement="below-end" />
+          </div>
+          {desktop?.windowControls && (
+            <div className="ml-0.5 flex h-full items-stretch">
+              <button className={winCtrlBtn} onClick={() => desktop!.windowControls!.minimize()} aria-label="Minimize">
+                <Minus size={15} strokeWidth={1.5} />
+              </button>
+              <button className={winCtrlBtn} onClick={() => desktop!.windowControls!.maximize()} aria-label="Maximize">
+                <Square size={12} strokeWidth={1.5} />
+              </button>
+              <button
+                className="inline-grid h-full w-11 place-items-center text-secondary transition-colors duration-150 hover:bg-red hover:text-white"
+                onClick={() => desktop!.windowControls!.close()}
+                aria-label="Close"
+              >
+                <X size={15} strokeWidth={1.5} />
+              </button>
+            </div>
+          )}
+        </div>
+      </header>
+    );
+  }
 
   return (
     // The side panel overlays the page; shift the pill left via transform on wide screens.
