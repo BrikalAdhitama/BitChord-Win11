@@ -83,7 +83,9 @@ export default function SettingsPage() {
   const accountMatch = match('Accounts') || match('Account & Integrations');
   const listenTogetherMatch = match('Listen Together');
   const addonsMatch = config.desktop && (match('Addons') || match('Sources'));
-  const desktopMatch = config.desktop && (match('Desktop') || match('Tray') || match('Menu Bar'));
+  const desktopMatch =
+    config.desktop &&
+    (match('Desktop') || match('Tray') || match('Menu Bar') || match('Mini Player') || match('Floating') || match('Taskbar'));
   const playbackMatch =
     match('Playback') || (config.desktop && (match('Bit-Perfect') || match('Bit Perfect') || match('DAC') || match('WASAPI')));
   const generalMatch =

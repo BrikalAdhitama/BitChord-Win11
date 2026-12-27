@@ -1,4 +1,4 @@
-﻿import { Minus, SlidersVertical, Square, X } from 'lucide-react';
+﻿import { Minus, PictureInPicture2, SlidersVertical, Square, X } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useLocation } from 'react-router';
 import { LogoMark } from '@/components/icons/LogoMark';
@@ -132,6 +132,7 @@ export function PlayerBar() {
   const volumeRevealToken = useUi((s) => s.volumeRevealToken);
   const [volumeOpen, setVolumeOpen] = useState(false);
   const [eqOpen, setEqOpen] = useState(false);
+  const [miniOpen, setMiniOpen] = useState(false);
   const eqEnabled = useEqualizer((s) => s.enabled);
   const [shufflePulse, setShufflePulse] = useState(0);
   const [repeatPulse, setRepeatPulse] = useState(0);
@@ -143,6 +144,20 @@ export function PlayerBar() {
   const volumeHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const revealRafRef = useRef<number>(0);
   const pillMixRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const api = desktop?.miniPlayer;
+    if (!api) return;
+    let alive = true;
+    void api.state().then((vis) => {
+      if (alive && vis) setMiniOpen(vis.open);
+    });
+    const off = api.onVisibilityChange((vis) => setMiniOpen(vis.open));
+    return () => {
+      alive = false;
+      off();
+    };
+  }, []);
 
   useEffect(() => {
     const overlay = pillMixRef.current;
@@ -361,6 +376,17 @@ export function PlayerBar() {
           >
             <UpNextIcon size={17} />
           </button>
+          {desktop?.miniPlayer && (
+            <button
+              className={winAction}
+              aria-label="Floating Mini Player"
+              title={miniOpen ? 'Close Mini Player (Ctrl+Shift+M)' : 'Open Mini Player (Ctrl+Shift+M)'}
+              aria-pressed={miniOpen}
+              onClick={() => void desktop?.miniPlayer?.toggle()}
+            >
+              <PictureInPicture2 size={16} />
+            </button>
+          )}
           <div className="mx-1 flex items-center">
             <AccountButton compact placement="below-end" />
           </div>

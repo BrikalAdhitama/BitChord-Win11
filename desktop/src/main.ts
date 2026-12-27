@@ -1,7 +1,7 @@
 // First: the `browser` global the extension's lib code expects.
 import { chromeUserAgent, EXTENSION_ORIGIN, extensionStorage, setTabsHost } from './browserShim';
 
-import { app, BrowserWindow, ipcMain, net, protocol, type Session } from 'electron';
+import { app, BrowserWindow, globalShortcut, ipcMain, net, protocol, type Session } from 'electron';
 import { existsSync, statSync } from 'node:fs';
 import { join, normalize, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -16,6 +16,7 @@ import { releaseMemoryWhileHidden } from './memory';
 import { attachTrayWindow, closeToTray, flushDesktopSettings, onSessionEnd, resolveTrayRpc, setTrayIcon, settingsNow, setUpTray, updateTrayPlayback } from './tray';
 import { serveWin11Theme, type Win11ThemeController } from './win11Theme';
 import { setUpThumbar, type ThumbarController } from './thumbar';
+import { createMiniPlayerController, type MiniPlayerController } from './miniPlayer';
 import { ensureAppFolders } from './appPaths';
 import { detectDesktopLogHeading } from './deviceInfo';
 import { deleteDownload, downloadExists, findAnimatedArt, handleLocalAudioRequest, handleLocalThumbRequest, listDownloads, readDownloadCover, readLyrics, revealDownload, saveAnimatedArt, saveDownload, saveLyrics } from './downloads';
@@ -116,6 +117,8 @@ if (!app.requestSingleInstanceLock()) app.quit();
 let mainWindow: BrowserWindow | null = null;
 let thumbar: ThumbarController | null = null;
 let win11Theme: Win11ThemeController | null = null;
+let miniPlayer: MiniPlayerController | null = null;
+let updateDesktopSettingsFn: ((change: Record<string, unknown>) => Promise<unknown>) | null = null;
 let wasMaximizedBeforeFullScreen = false;
 
 /**
@@ -397,6 +400,9 @@ function createMainWindow(): void {
   mainWindow.on('leave-full-screen', broadcastWindowState);
   mainWindow.on('maximize', broadcastWindowState);
   mainWindow.on('unmaximize', broadcastWindowState);
+  mainWindow.on('minimize', () => miniPlayer?.handleMainMinimized());
+  mainWindow.on('restore', () => miniPlayer?.handleMainRestored());
+  mainWindow.on('show', () => miniPlayer?.handleMainRestored());
 
   // Native F11 toggles true OS full screen above the Windows taskbar anywhere in the app.
   mainWindow.webContents.on('before-input-event', (event, input) => {
@@ -450,6 +456,7 @@ app.on('second-instance', showMainWindow);
 /** The page's Settings → Desktop section (app/src/desktop.ts, through preload.ts). */
 async function serveDesktopSettings(): Promise<void> {
   const update = await setUpTray(() => mainWindow, createMainWindow);
+  updateDesktopSettingsFn = update;
   const deviceHeading = detectDesktopLogHeading(app.getVersion());
   ipcMain.handle('bitchord-desktop:settings', (event) => (fromPage(event) ? settingsNow() : null));
   ipcMain.handle('bitchord-desktop:set-settings', async (event, change: unknown) => {
@@ -457,6 +464,9 @@ async function serveDesktopSettings(): Promise<void> {
     const next = await update(change);
     if (process.platform === 'win32' && next.taskbarProgress === false && mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.setProgressBar(-1);
+    }
+    if (typeof (change as { miniPlayerAlwaysOnTop?: unknown }).miniPlayerAlwaysOnTop === 'boolean') {
+      miniPlayer?.setAlwaysOnTop(next.miniPlayerAlwaysOnTop);
     }
     return next;
   });
@@ -556,6 +566,35 @@ app.whenReady().then(async () => {
   ipcMain.on('bitchord-playback:save-now', (event, state: unknown) => {
     if (fromPage(event)) playbackSaveNow(state);
   });
+
+  // Floating always-on-top Mini Player window for multitasking (miniPlayer.ts).
+  miniPlayer = createMiniPlayerController({
+    getMainWindow: () => mainWindow,
+    showMainWindow,
+    onAlwaysOnTopChange: (on) => {
+      void updateDesktopSettingsFn?.({ miniPlayerAlwaysOnTop: on });
+    },
+  });
+  ipcMain.handle('bitchord-mini:state', (event) =>
+    fromPage(event) ? { open: miniPlayer?.isOpen() ?? false, alwaysOnTop: settingsNow().miniPlayerAlwaysOnTop } : null,
+  );
+  ipcMain.handle('bitchord-mini:toggle', (event) => (fromPage(event) ? (miniPlayer?.toggle() ?? false) : false));
+  ipcMain.handle('bitchord-mini:open', (event) => {
+    if (fromPage(event)) miniPlayer?.open();
+  });
+  ipcMain.handle('bitchord-mini:close', (event) => {
+    if (fromPage(event)) miniPlayer?.close();
+  });
+  ipcMain.on('bitchord-mini:update', (event, state: unknown) => {
+    if (fromPage(event)) miniPlayer?.updateState(state);
+  });
+  try {
+    globalShortcut.register('CommandOrControl+Shift+M', () => {
+      miniPlayer?.toggle();
+    });
+  } catch (err) {
+    console.warn('BitChord: failed registering Mini Player shortcut', err);
+  }
 
   // Windows taskbar hover controls (Previous / Play-Pause / Next) & live progress bar.
   thumbar = setUpThumbar(() => mainWindow);
@@ -669,6 +708,8 @@ app.on('window-all-closed', () => {
 });
 
 app.on('before-quit', () => {
+  globalShortcut.unregisterAll();
+  miniPlayer?.dispose();
   win11Theme?.dispose();
   disposeExclusiveSync();
   thumbar?.dispose();

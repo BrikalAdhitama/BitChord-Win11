@@ -15,6 +15,7 @@ import { isMobileBrowser } from '@/lib/platform';
 import { startWin11ThemeSync, useUi } from '@/state/ui';
 import { startListeningStatsTracker } from '@/playback/listeningStats';
 import { startCoverThemeSync } from './coverThemeSync';
+import { startMiniPlayerSync } from './miniPlayerSync';
 import { startTaskbarProgressSync } from './taskbarProgressSync';
 import { startConfigSync } from '@/desktopConfigSync';
 import { useDesktopPlaybackSync } from '@/desktopPlaybackSync';
@@ -73,6 +74,8 @@ export function AppShell() {
   useEffect(() => startCoverThemeSync(), []);
   // Windows taskbar live song playback progress bar.
   useEffect(() => startTaskbarProgressSync(), []);
+  // Floating always-on-top Mini Player live playback, seek, volume & theme sync.
+  useEffect(() => startMiniPlayerSync(), []);
   // Local private listening statistics & Wrapped tracker.
   useEffect(() => startListeningStatsTracker(), []);
   // Desktop app: BitChord Connect, phones running BitChord on this network.

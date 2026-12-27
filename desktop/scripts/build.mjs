@@ -88,7 +88,17 @@ await build({
   format: 'cjs',
 });
 
+await build({
+  ...common,
+  entryPoints: [`${root}src/miniPlayerPreload.ts`],
+  outfile: `${root}out/miniPlayerPreload.cjs`,
+  platform: 'browser',
+  target: 'chrome130',
+  format: 'cjs',
+});
+
 cpSync(`${root}src/tray.html`, `${root}out/tray.html`);
+cpSync(`${root}src/miniPlayer.html`, `${root}out/miniPlayer.html`);
 
 buildNativeAudio();
 

@@ -14,6 +14,10 @@ export interface DesktopSettings {
   closeToTray: boolean;
   /** Windows: show live song playback progress on the taskbar icon. */
   taskbarProgress?: boolean;
+  /** Automatically show the floating Mini Player when BitChord is minimized. */
+  miniPlayerAutoShow?: boolean;
+  /** Keep the floating Mini Player above other windows. */
+  miniPlayerAlwaysOnTop?: boolean;
   /** Experimental Windows WASAPI Exclusive direct pass-through for external DACs / speakers. */
   bitPerfectAudio?: boolean;
   /** Specific WASAPI endpoint id, or null for automatic external output selection. */
@@ -170,6 +174,46 @@ export interface StatsStoreData {
   events: PlayStatEvent[];
 }
 
+export interface MiniPlayerThemePayload {
+  bg: string;
+  cardBg: string;
+  stroke: string;
+  accent: string;
+  accentRgb: string;
+  accentOnFill: string;
+  textPrimary: string;
+  textSecondary: string;
+  lightMode: boolean;
+}
+
+export interface MiniPlayerPayload {
+  hasTrack: boolean;
+  playing: boolean;
+  loading: boolean;
+  hasNext: boolean;
+  title: string | null;
+  artist: string | null;
+  artworkUrl: string | null;
+  positionSec: number;
+  durationSec: number;
+  volume: number;
+  muted: boolean;
+  theme: MiniPlayerThemePayload;
+}
+
+export type MiniPlayerAction =
+  | { type: 'togglePlay' }
+  | { type: 'previous' }
+  | { type: 'next' }
+  | { type: 'seek'; sec: number }
+  | { type: 'setVolume'; volume: number }
+  | { type: 'toggleMute' };
+
+export interface MiniPlayerVisibility {
+  open: boolean;
+  alwaysOnTop: boolean;
+}
+
 interface DesktopWindow {
   state(): Promise<{ maximized: boolean; fullscreen: boolean }>;
   setFullScreen(on: boolean): Promise<boolean>;
@@ -308,6 +352,15 @@ interface DesktopApi {
     rename(id: string, name: string): Promise<ProfilesSnapshot | null>;
     remove(id: string): Promise<ProfilesSnapshot | null>;
     switch(id: string): Promise<boolean>;
+  };
+  miniPlayer?: {
+    state(): Promise<MiniPlayerVisibility | null>;
+    toggle(): Promise<boolean>;
+    open(): Promise<void>;
+    close(): Promise<void>;
+    update(state: MiniPlayerPayload): void;
+    onAction(callback: (action: MiniPlayerAction) => void): () => void;
+    onVisibilityChange(callback: (state: MiniPlayerVisibility) => void): () => void;
   };
   stats?: {
     get(): Promise<StatsStoreData | null>;

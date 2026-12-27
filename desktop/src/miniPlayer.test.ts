@@ -1,0 +1,112 @@
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('electron', () => ({
+  app: { on: () => {}, whenReady: () => Promise.resolve(), getPath: () => '' },
+  powerMonitor: { on: () => {} },
+  BrowserWindow: class {},
+  ipcMain: { handle: () => {}, on: () => {}, removeHandler: () => {}, removeListener: () => {} },
+  Menu: {},
+  nativeImage: { createFromPath: () => ({}) },
+  screen: {},
+  Tray: class {},
+}));
+
+const {
+  clampMiniPlayerBounds,
+  DEFAULT_MINI_STATE,
+  MINI_WINDOW_HEIGHT,
+  MINI_WINDOW_WIDTH,
+  normalizeMiniPlayerAction,
+  normalizeMiniPlayerState,
+} = await import('./miniPlayer');
+
+const PRIMARY = { workArea: { x: 0, y: 0, width: 1920, height: 1040 } };
+const SECONDARY = { workArea: { x: 1920, y: 0, width: 1920, height: 1040 } };
+
+describe('clampMiniPlayerBounds', () => {
+  it('defaults to top-right corner of the primary display when no position is saved', () => {
+    const pos = clampMiniPlayerBounds(
+      null,
+      { width: MINI_WINDOW_WIDTH, height: MINI_WINDOW_HEIGHT },
+      [PRIMARY],
+      PRIMARY,
+    );
+    expect(pos).toEqual({
+      x: 1920 - MINI_WINDOW_WIDTH - 14,
+      y: 14,
+    });
+  });
+
+  it('preserves a valid saved position on a secondary monitor', () => {
+    const pos = clampMiniPlayerBounds(
+      { x: 2400, y: 200 },
+      { width: MINI_WINDOW_WIDTH, height: MINI_WINDOW_HEIGHT },
+      [PRIMARY, SECONDARY],
+      PRIMARY,
+    );
+    expect(pos).toEqual({ x: 2400, y: 200 });
+  });
+
+  it('clamps an off-screen saved position back inside the primary work area', () => {
+    const pos = clampMiniPlayerBounds(
+      { x: 4000, y: -200 },
+      { width: MINI_WINDOW_WIDTH, height: MINI_WINDOW_HEIGHT },
+      [PRIMARY],
+      PRIMARY,
+    );
+    expect(pos).toEqual({
+      x: 1920 - MINI_WINDOW_WIDTH,
+      y: 0,
+    });
+  });
+});
+
+describe('normalizeMiniPlayerState', () => {
+  it('clamps numeric values and sanitizes strings cleanly', () => {
+    const next = normalizeMiniPlayerState({
+      hasTrack: true,
+      playing: true,
+      loading: false,
+      hasNext: true,
+      title: '  MONTAGEM VAMPIRA  ',
+      artist: 'vareyne',
+      artworkUrl: 'https://example.com/art.jpg',
+      positionSec: 43,
+      durationSec: 159,
+      volume: 1.5,
+      muted: false,
+      theme: {
+        bg: '#1c1824',
+        accent: '#a295e0',
+        lightMode: false,
+      },
+    });
+    expect(next.title).toBe('MONTAGEM VAMPIRA');
+    expect(next.artist).toBe('vareyne');
+    expect(next.volume).toBe(1);
+    expect(next.positionSec).toBe(43);
+    expect(next.durationSec).toBe(159);
+    expect(next.theme.bg).toBe('#1c1824');
+    expect(next.theme.accent).toBe('#a295e0');
+    expect(next.theme.stroke).toBe(DEFAULT_MINI_STATE.theme.stroke);
+  });
+
+  it('rejects malformed payloads gracefully', () => {
+    expect(normalizeMiniPlayerState(null, DEFAULT_MINI_STATE)).toBe(DEFAULT_MINI_STATE);
+    const next = normalizeMiniPlayerState({ volume: -2, positionSec: Number.NaN, durationSec: -5 });
+    expect(next.volume).toBe(0);
+    expect(next.positionSec).toBe(0);
+    expect(next.durationSec).toBe(0);
+  });
+});
+
+describe('normalizeMiniPlayerAction', () => {
+  it('accepts valid playback, seek, and volume actions and rejects invalid ones', () => {
+    expect(normalizeMiniPlayerAction({ type: 'togglePlay' })).toEqual({ type: 'togglePlay' });
+    expect(normalizeMiniPlayerAction({ type: 'seek', sec: 42.5 })).toEqual({ type: 'seek', sec: 42.5 });
+    expect(normalizeMiniPlayerAction({ type: 'seek', sec: -1 })).toBeNull();
+    expect(normalizeMiniPlayerAction({ type: 'setVolume', volume: 2 })).toEqual({ type: 'setVolume', volume: 1 });
+    expect(normalizeMiniPlayerAction({ type: 'setVolume', volume: -0.5 })).toEqual({ type: 'setVolume', volume: 0 });
+    expect(normalizeMiniPlayerAction({ type: 'unknown' })).toBeNull();
+  });
+});

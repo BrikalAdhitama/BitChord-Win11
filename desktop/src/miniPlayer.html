@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="color-scheme" content="dark light" />
+    <title>BitChord Mini Player</title>
+    <style>
+      :root {
+        --mini-bg: #1c1a24;
+        --mini-card-bg: #252230;
+        --mini-stroke: rgba(255, 255, 255, 0.12);
+        --mini-accent: #9a8fd4;
+        --mini-accent-rgb: 154, 143, 212;
+        --mini-accent-on: #141416;
+        --mini-text-primary: rgba(255, 255, 255, 0.94);
+        --mini-text-secondary: rgba(255, 255, 255, 0.62);
+        --mini-track: rgba(255, 255, 255, 0.14);
+        --mini-hover: rgba(255, 255, 255, 0.09);
+      }
+
+      * {
+        box-sizing: border-box;
+        user-select: none;
+        -webkit-user-drag: none;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: transparent;
+        overflow: hidden;
+        font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, 'DM Sans', sans-serif;
+        color: var(--mini-text-primary);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .stage {
+        width: 100%;
+        height: 100%;
+        padding: 12px;
+      }
+
+      .card {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border-radius: 16px;
+        background: var(--mini-bg);
+        border: 1px solid var(--mini-stroke);
+        box-shadow:
+          0 10px 26px rgba(0, 0, 0, 0.45),
+          0 2px 6px rgba(0, 0, 0, 0.25),
+          inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 12px 12px 10px;
+        overflow: hidden;
+        -webkit-app-region: drag;
+        transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+      }
+
+      /* Subtle matte top-accent tint — never blurry glass */
+      .card::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          circle at 18% 0%,
+          rgba(var(--mini-accent-rgb), 0.16) 0%,
+          rgba(var(--mini-accent-rgb), 0.04) 48%,
+          transparent 75%
+        );
+        pointer-events: none;
+        transition: background 0.3s ease;
+      }
+
+      .top-row {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: stretch;
+        gap: 12px;
+        min-height: 86px;
+      }
+
+      /* Left cover art */
+      .art-btn {
+        position: relative;
+        width: 86px;
+        height: 86px;
+        flex: none;
+        padding: 0;
+        border: 1px solid var(--mini-stroke);
+        border-radius: 10px;
+        overflow: hidden;
+        background: var(--mini-card-bg);
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+        -webkit-app-region: no-drag;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+        transition: transform 0.14s ease, border-color 0.2s ease;
+      }
+
+      .art-btn:hover {
+        transform: scale(1.025);
+      }
+
+      .art-btn:active {
+        transform: scale(0.97);
+      }
+
+      .art-img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: none;
+      }
+
+      .art-img.visible {
+        display: block;
+      }
+
+      .art-fallback {
+        color: var(--mini-accent);
+        opacity: 0.85;
+      }
+
+      .eq-badge {
+        position: absolute;
+        right: 5px;
+        bottom: 5px;
+        height: 16px;
+        padding: 0 4px;
+        border-radius: 5px;
+        background: rgba(14, 14, 18, 0.78);
+        display: none;
+        align-items: flex-end;
+        gap: 2px;
+        padding-bottom: 3px;
+      }
+
+      .eq-badge.playing {
+        display: flex;
+      }
+
+      .eq-bar {
+        width: 2.5px;
+        border-radius: 2px;
+        background: var(--mini-accent);
+        animation: eqBounce 0.9s ease-in-out infinite;
+      }
+
+      .eq-bar:nth-child(1) { height: 5px; animation-delay: 0s; }
+      .eq-bar:nth-child(2) { height: 9px; animation-delay: -0.3s; }
+      .eq-bar:nth-child(3) { height: 6px; animation-delay: -0.6s; }
+
+      @keyframes eqBounce {
+        0%, 100% { transform: scaleY(0.4); }
+        50% { transform: scaleY(1); }
+      }
+
+      /* Center metadata + transport */
+      .center-col {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 1px 0;
+      }
+
+      .meta-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 6px;
+      }
+
+      .meta-text {
+        min-width: 0;
+        flex: 1;
+      }
+
+      .title {
+        font-size: 13.5px;
+        font-weight: 600;
+        line-height: 1.25;
+        color: var(--mini-text-primary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .artist {
+        margin-top: 2px;
+        font-size: 11.5px;
+        font-weight: 400;
+        line-height: 1.25;
+        color: var(--mini-text-secondary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      /* Hover-revealed mini window controls (pin / focus / close) */
+      .win-actions {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        flex: none;
+        opacity: 0;
+        transition: opacity 0.16s ease;
+        -webkit-app-region: no-drag;
+      }
+
+      .card:hover .win-actions,
+      .card:focus-within .win-actions {
+        opacity: 1;
+      }
+
+      .micro-btn {
+        width: 22px;
+        height: 22px;
+        padding: 0;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--mini-text-secondary);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        transition: background-color 0.12s ease, color 0.12s ease;
+      }
+
+      .micro-btn:hover {
+        background: var(--mini-hover);
+        color: var(--mini-text-primary);
+      }
+
+      .micro-btn.active {
+        color: var(--mini-accent);
+      }
+
+      .micro-btn.close:hover {
+        background: #d93838;
+        color: #ffffff;
+      }
+
+      /* Controls row: Prev / Play-Pause pill / Next + BitChord badge */
+      .controls-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 6px;
+      }
+
+      .transport {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        -webkit-app-region: no-drag;
+      }
+
+      .icon-btn {
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--mini-text-primary);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        transition: background-color 0.12s ease, transform 0.1s ease, opacity 0.12s ease;
+      }
+
+      .icon-btn:hover:not(:disabled) {
+        background: var(--mini-hover);
+      }
+
+      .icon-btn:active:not(:disabled) {
+        transform: scale(0.9);
+      }
+
+      .icon-btn:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+
+      .play-btn {
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border: 1px solid rgba(var(--mini-accent-rgb), 0.34);
+        border-radius: 999px;
+        background: rgba(var(--mini-accent-rgb), 0.24);
+        color: var(--mini-text-primary);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease, opacity 0.12s ease;
+      }
+
+      .play-btn:hover:not(:disabled) {
+        background: rgba(var(--mini-accent-rgb), 0.36);
+        border-color: rgba(var(--mini-accent-rgb), 0.55);
+      }
+
+      .play-btn:active:not(:disabled) {
+        transform: scale(0.92);
+      }
+
+      .play-btn:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+
+      .spinner {
+        width: 15px;
+        height: 15px;
+        border: 2px solid rgba(var(--mini-accent-rgb), 0.28);
+        border-top-color: var(--mini-accent);
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+      }
+
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+
+      .brand-pill {
+        height: 24px;
+        padding: 0 9px;
+        border-radius: 8px;
+        border: 1px solid rgba(var(--mini-accent-rgb), 0.26);
+        background: rgba(var(--mini-accent-rgb), 0.14);
+        color: var(--mini-text-primary);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        cursor: pointer;
+        -webkit-app-region: no-drag;
+        transition: background-color 0.14s ease, border-color 0.14s ease;
+      }
+
+      .brand-pill:hover {
+        background: rgba(var(--mini-accent-rgb), 0.26);
+        border-color: rgba(var(--mini-accent-rgb), 0.44);
+      }
+
+      .brand-pill svg {
+        color: var(--mini-accent);
+      }
+
+      /* Right vertical volume rail */
+      .volume-col {
+        width: 24px;
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        padding: 2px 0 0;
+        -webkit-app-region: no-drag;
+      }
+
+      .vol-hit {
+        width: 20px;
+        height: 62px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        touch-action: none;
+      }
+
+      .vol-track {
+        position: relative;
+        width: 4px;
+        height: 100%;
+        border-radius: 999px;
+        background: var(--mini-track);
+        overflow: hidden;
+        transition: width 0.12s ease;
+      }
+
+      .vol-hit:hover .vol-track,
+      .vol-hit.dragging .vol-track {
+        width: 6px;
+      }
+
+      .vol-fill {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 100%;
+        border-radius: 999px;
+        background: var(--mini-accent);
+        transition: background-color 0.2s ease;
+      }
+
+      .mute-btn {
+        width: 22px;
+        height: 22px;
+        padding: 0;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--mini-text-secondary);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        transition: background-color 0.12s ease, color 0.12s ease;
+      }
+
+      .mute-btn:hover {
+        background: var(--mini-hover);
+        color: var(--mini-text-primary);
+      }
+
+      .mute-btn.muted {
+        color: var(--mini-accent);
+      }
+
+      /* Bottom timestamps + interactive seek bar */
+      .bottom-row {
+        position: relative;
+        z-index: 1;
+        margin-top: 6px;
+        -webkit-app-region: no-drag;
+      }
+
+      .times {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 10.5px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        color: var(--mini-text-secondary);
+        margin-bottom: 2px;
+      }
+
+      .seek-hit {
+        height: 14px;
+        display: flex;
+        align-items: center;
+        cursor: pointer;
+        touch-action: none;
+      }
+
+      .seek-hit.disabled {
+        cursor: default;
+        pointer-events: none;
+      }
+
+      .seek-track {
+        position: relative;
+        width: 100%;
+        height: 4px;
+        border-radius: 999px;
+        background: var(--mini-track);
+        overflow: hidden;
+        transition: height 0.12s ease;
+      }
+
+      .seek-hit:hover .seek-track,
+      .seek-hit.dragging .seek-track {
+        height: 6px;
+      }
+
+      .seek-fill {
+        width: 0%;
+        height: 100%;
+        border-radius: 999px;
+        background: var(--mini-accent);
+        transition: background-color 0.2s ease;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .eq-bar,
+        .spinner {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="card" id="card">
+        <div class="top-row">
+          <button type="button" class="art-btn" id="artBtn" title="Open BitChord">
+            <img class="art-img" id="artImg" alt="" referrerpolicy="no-referrer" />
+            <svg class="art-fallback" id="artFallback" width="30" height="30" viewBox="0 0 24 24" fill="none">
+              <path d="M5.5 7.5C8.5 5.6 15.5 5.6 18.5 7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+              <path d="M4.2 12C8.2 9.6 15.8 9.6 19.8 12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+              <path d="M5.8 16.5C9 14.7 15 14.7 18.2 16.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+            </svg>
+            <span class="eq-badge" id="eqBadge" aria-hidden="true">
+              <span class="eq-bar"></span>
+              <span class="eq-bar"></span>
+              <span class="eq-bar"></span>
+            </span>
+          </button>
+
+          <div class="center-col">
+            <div class="meta-header">
+              <div class="meta-text">
+                <div class="title" id="titleEl">Not Playing</div>
+                <div class="artist" id="artistEl">Open BitChord to play music</div>
+              </div>
+              <div class="win-actions">
+                <button type="button" class="micro-btn active" id="pinBtn" title="Always on top" aria-label="Always on top">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 17v5" />
+                    <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+                  </svg>
+                </button>
+                <button type="button" class="micro-btn" id="expandBtn" title="Open BitChord" aria-label="Open BitChord">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M15 3h6v6" />
+                    <path d="M10 14 21 3" />
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                  </svg>
+                </button>
+                <button type="button" class="micro-btn close" id="closeBtn" title="Close Mini Player" aria-label="Close Mini Player">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                    <path d="M18 6 6 18M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="controls-row">
+              <div class="transport">
+                <button type="button" class="icon-btn" id="prevBtn" aria-label="Previous" title="Previous">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M6 5h2v14H6V5zm3.5 7 9.5 6.5V5.5L9.5 12z" />
+                  </svg>
+                </button>
+                <button type="button" class="play-btn" id="playBtn" aria-label="Play" title="Play / Pause">
+                  <svg id="playIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M8 5.14v13.72L19 12 8 5.14z" />
+                  </svg>
+                </button>
+                <button type="button" class="icon-btn" id="nextBtn" aria-label="Next" title="Next">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M16 5h2v14h-2V5zM5 18.5 14.5 12 5 5.5v13z" />
+                  </svg>
+                </button>
+              </div>
+
+              <button type="button" class="brand-pill" id="brandBtn" title="Focus BitChord">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+                  <path d="M5.5 7.5C8.5 5.6 15.5 5.6 18.5 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+                  <path d="M4.2 12C8.2 9.6 15.8 9.6 19.8 12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+                  <path d="M5.8 16.5C9 14.7 15 14.7 18.2 16.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+                </svg>
+                <span>BitChord</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="volume-col" id="volCol">
+            <div class="vol-hit" id="volHit" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" title="Volume (drag or scroll)">
+              <div class="vol-track">
+                <div class="vol-fill" id="volFill"></div>
+              </div>
+            </div>
+            <button type="button" class="mute-btn" id="muteBtn" aria-label="Mute" title="Mute / Unmute">
+              <svg id="volIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="bottom-row">
+          <div class="times">
+            <span id="elapsedEl">0:00</span>
+            <span id="durationEl">0:00</span>
+          </div>
+          <div class="seek-hit disabled" id="seekHit" role="slider" aria-label="Seek" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0">
+            <div class="seek-track">
+              <div class="seek-fill" id="seekFill"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const api = window.bitchordMini;
+      const root = document.documentElement;
+      const artBtn = document.getElementById('artBtn');
+      const artImg = document.getElementById('artImg');
+      const artFallback = document.getElementById('artFallback');
+      const eqBadge = document.getElementById('eqBadge');
+      const titleEl = document.getElementById('titleEl');
+      const artistEl = document.getElementById('artistEl');
+      const pinBtn = document.getElementById('pinBtn');
+      const expandBtn = document.getElementById('expandBtn');
+      const closeBtn = document.getElementById('closeBtn');
+      const prevBtn = document.getElementById('prevBtn');
+      const playBtn = document.getElementById('playBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const brandBtn = document.getElementById('brandBtn');
+      const volCol = document.getElementById('volCol');
+      const volHit = document.getElementById('volHit');
+      const volFill = document.getElementById('volFill');
+      const muteBtn = document.getElementById('muteBtn');
+      const volIcon = document.getElementById('volIcon');
+      const elapsedEl = document.getElementById('elapsedEl');
+      const durationEl = document.getElementById('durationEl');
+      const seekHit = document.getElementById('seekHit');
+      const seekFill = document.getElementById('seekFill');
+
+      const ICON_PLAY = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72L19 12 8 5.14z"/></svg>';
+      const ICON_PAUSE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>';
+      const ICON_SPIN = '<span class="spinner"></span>';
+      const ICON_VOL_HIGH = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>';
+      const ICON_VOL_LOW = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>';
+      const ICON_VOL_MUTE = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/>';
+
+      let state = null;
+      let syncedAtMs = Date.now();
+      let draggingSeek = false;
+      let dragSeekSec = 0;
+      let draggingVol = false;
+      let currentArtworkUrl = '';
+
+      function fmtTime(sec) {
+        if (!Number.isFinite(sec) || sec <= 0) return '0:00';
+        const total = Math.floor(sec);
+        const h = Math.floor(total / 3600);
+        const m = Math.floor((total % 3600) / 60);
+        const s = String(total % 60).padStart(2, '0');
+        return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+      }
+
+      function applyTheme(t) {
+        if (!t) return;
+        root.style.setProperty('--mini-bg', t.bg);
+        root.style.setProperty('--mini-card-bg', t.cardBg);
+        root.style.setProperty('--mini-stroke', t.stroke);
+        root.style.setProperty('--mini-accent', t.accent);
+        root.style.setProperty('--mini-accent-rgb', t.accentRgb);
+        root.style.setProperty('--mini-accent-on', t.accentOnFill);
+        root.style.setProperty('--mini-text-primary', t.textPrimary);
+        root.style.setProperty('--mini-text-secondary', t.textSecondary);
+        root.style.setProperty('--mini-track', t.lightMode ? 'rgba(0, 0, 0, 0.12)' : 'rgba(255, 255, 255, 0.14)');
+        root.style.setProperty('--mini-hover', t.lightMode ? 'rgba(0, 0, 0, 0.07)' : 'rgba(255, 255, 255, 0.09)');
+      }
+
+      function renderProgress() {
+        if (!state || !state.hasTrack || state.durationSec <= 0) {
+          elapsedEl.textContent = '0:00';
+          durationEl.textContent = '0:00';
+          seekFill.style.width = '0%';
+          seekHit.classList.add('disabled');
+          return;
+        }
+        seekHit.classList.remove('disabled');
+        let sec = state.positionSec;
+        if (draggingSeek) {
+          sec = dragSeekSec;
+        } else if (state.playing && !state.loading) {
+          sec = Math.min(state.durationSec, state.positionSec + (Date.now() - syncedAtMs) / 1000);
+        }
+        const pct = Math.max(0, Math.min(100, (sec / state.durationSec) * 100));
+        elapsedEl.textContent = fmtTime(sec);
+        durationEl.textContent = fmtTime(state.durationSec);
+        seekFill.style.width = `${pct.toFixed(2)}%`;
+        seekHit.setAttribute('aria-valuemax', String(Math.round(state.durationSec)));
+        seekHit.setAttribute('aria-valuenow', String(Math.round(sec)));
+      }
+
+      function renderVolume(vol, muted) {
+        const eff = muted ? 0 : Math.max(0, Math.min(1, vol));
+        volFill.style.height = `${(eff * 100).toFixed(1)}%`;
+        volHit.setAttribute('aria-valuenow', String(Math.round(eff * 100)));
+        muteBtn.classList.toggle('muted', muted || eff === 0);
+        volIcon.innerHTML = muted || eff === 0 ? ICON_VOL_MUTE : eff < 0.45 ? ICON_VOL_LOW : ICON_VOL_HIGH;
+      }
+
+      function render(next) {
+        if (!next) return;
+        state = next;
+        syncedAtMs = Date.now();
+        applyTheme(next.theme);
+
+        titleEl.textContent = next.hasTrack ? next.title || 'Unknown Track' : 'Not Playing';
+        artistEl.textContent = next.hasTrack ? next.artist || 'BitChord' : 'Open BitChord to play music';
+
+        const url = next.hasTrack && next.artworkUrl ? next.artworkUrl : '';
+        if (url !== currentArtworkUrl) {
+          currentArtworkUrl = url;
+          if (url) {
+            artImg.src = url;
+            artImg.classList.add('visible');
+            artFallback.style.display = 'none';
+          } else {
+            artImg.removeAttribute('src');
+            artImg.classList.remove('visible');
+            artFallback.style.display = '';
+          }
+        }
+
+        eqBadge.classList.toggle('playing', Boolean(next.hasTrack && next.playing && !next.loading));
+
+        prevBtn.disabled = !next.hasTrack;
+        playBtn.disabled = !next.hasTrack;
+        nextBtn.disabled = !next.hasTrack || !next.hasNext;
+        playBtn.innerHTML = next.loading ? ICON_SPIN : next.playing ? ICON_PAUSE : ICON_PLAY;
+        playBtn.setAttribute('aria-label', next.playing ? 'Pause' : 'Play');
+
+        pinBtn.classList.toggle('active', Boolean(next.alwaysOnTop));
+        pinBtn.title = next.alwaysOnTop ? 'Always on top (On)' : 'Always on top (Off)';
+
+        if (!draggingVol) renderVolume(next.volume, next.muted);
+        renderProgress();
+      }
+
+      artImg.addEventListener('error', () => {
+        artImg.classList.remove('visible');
+        artFallback.style.display = '';
+      });
+
+      artBtn.addEventListener('click', () => api.focusMain());
+      expandBtn.addEventListener('click', () => api.focusMain());
+      brandBtn.addEventListener('click', () => api.focusMain());
+      closeBtn.addEventListener('click', () => api.close());
+      pinBtn.addEventListener('click', () => api.togglePin());
+
+      prevBtn.addEventListener('click', () => api.sendAction({ type: 'previous' }));
+      playBtn.addEventListener('click', () => api.sendAction({ type: 'togglePlay' }));
+      nextBtn.addEventListener('click', () => api.sendAction({ type: 'next' }));
+      muteBtn.addEventListener('click', () => api.sendAction({ type: 'toggleMute' }));
+
+      // Interactive seek drag
+      function seekFromClientX(clientX) {
+        if (!state || state.durationSec <= 0) return 0;
+        const rect = seekHit.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+        return ratio * state.durationSec;
+      }
+
+      seekHit.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || !state || !state.hasTrack || state.durationSec <= 0) return;
+        draggingSeek = true;
+        seekHit.classList.add('dragging');
+        seekHit.setPointerCapture(e.pointerId);
+        dragSeekSec = seekFromClientX(e.clientX);
+        renderProgress();
+      });
+
+      seekHit.addEventListener('pointermove', (e) => {
+        if (!draggingSeek) return;
+        dragSeekSec = seekFromClientX(e.clientX);
+        renderProgress();
+      });
+
+      function endSeek(commit) {
+        if (!draggingSeek) return;
+        draggingSeek = false;
+        seekHit.classList.remove('dragging');
+        if (commit && state) {
+          state.positionSec = dragSeekSec;
+          syncedAtMs = Date.now();
+          api.sendAction({ type: 'seek', sec: dragSeekSec });
+        }
+        renderProgress();
+      }
+
+      seekHit.addEventListener('pointerup', () => endSeek(true));
+      seekHit.addEventListener('pointercancel', () => endSeek(false));
+
+      // Interactive vertical volume drag + wheel
+      function volFromClientY(clientY) {
+        const rect = volHit.getBoundingClientRect();
+        const ratio = 1 - (clientY - rect.top) / Math.max(1, rect.height);
+        return Math.max(0, Math.min(1, ratio));
+      }
+
+      volHit.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        draggingVol = true;
+        volHit.classList.add('dragging');
+        volHit.setPointerCapture(e.pointerId);
+        const v = volFromClientY(e.clientY);
+        renderVolume(v, false);
+        api.sendAction({ type: 'setVolume', volume: v });
+      });
+
+      volHit.addEventListener('pointermove', (e) => {
+        if (!draggingVol) return;
+        const v = volFromClientY(e.clientY);
+        renderVolume(v, false);
+        api.sendAction({ type: 'setVolume', volume: v });
+      });
+
+      volHit.addEventListener('pointerup', () => {
+        draggingVol = false;
+        volHit.classList.remove('dragging');
+      });
+
+      volHit.addEventListener('pointercancel', () => {
+        draggingVol = false;
+        volHit.classList.remove('dragging');
+      });
+
+      volCol.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const cur = state ? (state.muted ? 0 : state.volume) : 1;
+        const step = e.deltaY < 0 ? 0.05 : -0.05;
+        const next = Math.max(0, Math.min(1, Math.round((cur + step) * 100) / 100));
+        if (state) {
+          state.volume = next;
+          state.muted = false;
+        }
+        renderVolume(next, false);
+        api.sendAction({ type: 'setVolume', volume: next });
+      }, { passive: false });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          api.sendAction({ type: 'togglePlay' });
+        } else if (e.key === 'Escape') {
+          api.close();
+        }
+      });
+
+      setInterval(() => {
+        if (state && state.playing && !state.loading && !draggingSeek) renderProgress();
+      }, 250);
+
+      api.onState(render);
+      void api.getState().then(render);
+    </script>
+  </body>
+</html>

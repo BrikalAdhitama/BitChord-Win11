@@ -225,6 +225,23 @@ contextBridge.exposeInMainWorld('bitchordDesktop', {
     record: (event: unknown) => ipcRenderer.invoke('bitchord-stats:record', event),
     clear: () => ipcRenderer.invoke('bitchord-stats:clear'),
   },
+  miniPlayer: {
+    state: () => ipcRenderer.invoke('bitchord-mini:state'),
+    toggle: () => ipcRenderer.invoke('bitchord-mini:toggle'),
+    open: () => ipcRenderer.invoke('bitchord-mini:open'),
+    close: () => ipcRenderer.invoke('bitchord-mini:close'),
+    update: (state: unknown) => ipcRenderer.send('bitchord-mini:update', state),
+    onAction: (callback: (action: unknown) => void) => {
+      const handler = (_event: unknown, action: unknown) => callback(action);
+      ipcRenderer.on('bitchord-mini:action', handler);
+      return () => ipcRenderer.removeListener('bitchord-mini:action', handler);
+    },
+    onVisibilityChange: (callback: (state: { open: boolean; alwaysOnTop: boolean }) => void) => {
+      const handler = (_event: unknown, value: { open: boolean; alwaysOnTop: boolean }) => callback(value);
+      ipcRenderer.on('bitchord-mini:visibility', handler);
+      return () => ipcRenderer.removeListener('bitchord-mini:visibility', handler);
+    },
+  },
   window: {
     state: () => ipcRenderer.invoke('bitchord-window:state'),
     setFullScreen: (on: boolean) => ipcRenderer.invoke('bitchord-window:set-fullscreen', on),

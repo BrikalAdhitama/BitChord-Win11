@@ -9,7 +9,7 @@
 
 ### Custom Matte Windows 11 Desktop YouTube Music Client by **[BrikalAdhitama](https://github.com/BrikalAdhitama)**
 
-Built on top of official **[TeamBitChord/BitChord-PC](https://github.com/TeamBitChord/BitChord-PC)** (`v1.12.0` base → **Win11 Edition `v1.13.1`**)
+Built on top of official **[TeamBitChord/BitChord-PC](https://github.com/TeamBitChord/BitChord-PC)** (`v1.12.0` base → **Win11 Edition `v1.14.0`**)
 
 <br/>
 
@@ -32,6 +32,7 @@ Built on top of official **[TeamBitChord/BitChord-PC](https://github.com/TeamBit
 
 Everything from **BitChord PC v1.12.0** (Karaoke Mode for every song, Automix DJ planner, BitChord Connect Mobile ↔ PC, Hi-Res Add-ons, Scrobbling, Discord RPC, Spotify integration, Listen Together), enhanced with:
 
+- **Floating Always-on-Top Mini Player (`Ctrl+Shift+M`)** — Compact matte floating card designed for multitasking: cover art, song info, Prev/Play-Pause/Next controls, vertical drag/scroll volume rail, interactive seek bar with live timestamps, live theme sync (`Win 11 Auto` / `Cover Art` / `Dark` / `Light`), remembered screen position, Always-on-Top pin, and optional **Auto-show When Minimized** in Settings → Desktop.
 - **10-Band Parametric Equalizer** — Clean studio-grade 10-band Web Audio equalizer (`32 Hz` – `16 kHz`) with Preamp, live SVG frequency response curve, curated presets (*Flat, Bass Boost, Vocal, Studio, Late Night, Electronic, Acoustic, Rock*), and quick access straight from the top player bar or Settings → Playback.
 - **Listening Stats & Local Wrapped (100% Private)** — Tracks your listening time, Top Songs (click to play), Top Artists, 24-hour listening rhythm, daily streaks, and exports a shareable high-DPI **Wrapped PNG poster** tinted with your active accent — stored 100% locally on your PC.
 - **Multi-Account Profile Switcher** — Run 2+ completely isolated Google / YouTube Music, Spotify, and Discord profiles inside one app (using separate Electron session partitions) with 1-click profile switching while sharing offline downloads & ONNX models.
@@ -51,7 +52,7 @@ Everything from **BitChord PC v1.12.0** (Karaoke Mode for every song, Automix DJ
 
 Grab the latest Windows x64 NSIS installer from [**Releases**](https://github.com/BrikalAdhitama/BitChord-Win11/releases):
 
-- **Windows (x64):** `BitChord-Win11-1.13.1-win-x64.exe`
+- **Windows (x64):** `BitChord-Win11-1.14.0-win-x64.exe`
 - **Checksums:** `SHA256SUMS.txt`
 
 > [!NOTE]
