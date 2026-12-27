@@ -292,7 +292,12 @@ export default function AppearanceSettingsPage() {
           )}
           <div className={`${settingsUi.row} gap-4`}>
             <span className={settingsUi.rowIcon} aria-hidden="true"><Layers size={18} /></span>
-            <span className={settingsUi.rowLabel}>Full Screen Theme</span>
+            <span className={settingsUi.rowText}>
+              <span>Full Screen &amp; Overlay Style</span>
+              <span className={settingsUi.rowDetail}>
+                Simple keeps everything solid matte; Glassy applies unified liquid glass across Full Screen, Lyrics, Up Next, Side Panel, and Floating Mini Player.
+              </span>
+            </span>
             <SegmentedPills
               label="Full Screen Theme"
               value={fullScreenTheme}

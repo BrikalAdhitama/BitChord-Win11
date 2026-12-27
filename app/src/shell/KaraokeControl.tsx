@@ -33,7 +33,7 @@ export function KaraokeControl() {
         />
       )}
       <button
-        className="grid size-7 place-items-center rounded-[8px] text-secondary hover:bg-quinary disabled:opacity-40 aria-pressed:text-key"
+        className="relative z-1 grid size-7 place-items-center rounded-pill text-secondary transition-colors hover:bg-quinary hover:text-primary disabled:opacity-40 aria-pressed:text-key"
         aria-pressed={on}
         disabled={!hasTrack && !on}
         aria-label={on ? (status === 'preparing' ? 'Getting the vocals ready' : 'Stop singing along') : 'Sing along: turn the vocals down'}

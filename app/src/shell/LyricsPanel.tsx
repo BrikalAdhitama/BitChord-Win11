@@ -506,8 +506,14 @@ function LyricsView({
       <div className={`${pillSurface} pointer-events-none absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-pill p-1 opacity-0 scale-[0.98] transition-[opacity,scale] duration-200 ease-out group-hover/panel:pointer-events-auto group-hover/panel:opacity-100 group-hover/panel:scale-100 focus-within:pointer-events-auto focus-within:opacity-100 focus-within:scale-100`}>
         <button
           type="button"
-          className={`grid size-9 place-items-center rounded-pill transition-[background-color,color,scale] active:scale-95 ${
-            romanization ? 'bg-quinary text-primary' : 'text-secondary hover:bg-quinary hover:text-primary'
+          className={`relative z-1 grid size-9 place-items-center rounded-pill transition-[background-color,color,scale] active:scale-95 ${
+            romanization
+              ? glassy
+                ? 'bg-white/22 text-primary'
+                : 'bg-quinary text-primary'
+              : glassy
+                ? 'text-primary/80 hover:bg-white/16 hover:text-primary'
+                : 'text-secondary hover:bg-quinary hover:text-primary'
           }`}
           title="Pronounce"
           aria-label="Pronounce"
@@ -518,8 +524,14 @@ function LyricsView({
         </button>
         <button
           type="button"
-          className={`grid size-9 place-items-center rounded-pill transition-[background-color,color,scale] active:scale-95 ${
-            translation ? 'bg-quinary text-primary' : 'text-secondary hover:bg-quinary hover:text-primary'
+          className={`relative z-1 grid size-9 place-items-center rounded-pill transition-[background-color,color,scale] active:scale-95 ${
+            translation
+              ? glassy
+                ? 'bg-white/22 text-primary'
+                : 'bg-quinary text-primary'
+              : glassy
+                ? 'text-primary/80 hover:bg-white/16 hover:text-primary'
+                : 'text-secondary hover:bg-quinary hover:text-primary'
           }`}
           title="Translate"
           aria-label="Translate"
@@ -573,23 +585,28 @@ function ProviderPicker({
 
   return (
     // Shown on hover (or kept visible while Karaoke is active): in full screen it sits quietly
-    // above the lines; in the side panel it takes the old toolbar's place over the top of the lyrics.
+    // above the lines (wrapped in a liquid-glass capsule in Glassy mode); in the side panel it
+    // floats over the top of the lyrics.
     <div
       className={
         full
-          ? `flex items-center justify-between pb-1 transition-opacity duration-200 ${karaokeOn ? 'opacity-100' : 'opacity-0 group-hover/panel:opacity-100 focus-within:opacity-100'}`
+          ? `flex items-center ${glassy ? 'justify-center pb-2' : 'justify-between pb-1'} transition-opacity duration-200 ${karaokeOn ? 'opacity-100' : 'opacity-0 group-hover/panel:opacity-100 focus-within:opacity-100'}`
           : `pointer-events-none absolute inset-x-0 ${flushTop ? 'top-2' : PANEL_TOP} z-10 flex justify-center px-4 pt-1.5`
       }
     >
       <div
         className={
           full
-            ? 'contents'
+            ? glassy
+              ? 'liquid-glass relative inline-flex items-center gap-1 rounded-pill p-1'
+              : 'contents'
             : `${panelPillSurface} relative flex items-center gap-1 rounded-pill p-1 transition-[opacity,scale] duration-200 ease-out ${karaokeOn ? 'pointer-events-auto opacity-100 scale-100' : 'opacity-0 scale-[0.98] group-hover/panel:pointer-events-auto group-hover/panel:opacity-100 group-hover/panel:scale-100 focus-within:pointer-events-auto focus-within:opacity-100 focus-within:scale-100'}`
         }
       >
         <button
-          className="inline-flex h-7 items-center gap-1 rounded-pill px-2.5 type-callout-emphasized text-secondary transition-colors hover:bg-quinary hover:text-primary"
+          className={`relative z-1 inline-flex h-7 items-center gap-1 rounded-pill px-2.5 type-callout-emphasized transition-colors ${
+            glassy ? 'text-primary/85 hover:bg-white/16 hover:text-primary' : 'text-secondary hover:bg-quinary hover:text-primary'
+          }`}
           aria-haspopup="menu"
           onClick={(e) => setAnchor(e.currentTarget)}
         >
@@ -598,7 +615,9 @@ function ProviderPicker({
         </button>
         <KaraokeControl />
         <button
-          className="grid size-7 place-items-center rounded-pill text-secondary transition-colors hover:bg-quinary hover:text-primary"
+          className={`relative z-1 grid size-7 place-items-center rounded-pill transition-colors ${
+            glassy ? 'text-primary/85 hover:bg-white/16 hover:text-primary' : 'text-secondary hover:bg-quinary hover:text-primary'
+          }`}
           aria-label="Lyric settings"
           onClick={() => setSettings(true)}
         >
