@@ -396,10 +396,23 @@ function createMainWindow(): void {
       fullscreen: mainWindow.isFullScreen(),
     });
   };
-  mainWindow.on('enter-full-screen', broadcastWindowState);
-  mainWindow.on('leave-full-screen', broadcastWindowState);
-  mainWindow.on('maximize', broadcastWindowState);
-  mainWindow.on('unmaximize', broadcastWindowState);
+  mainWindow.on('enter-full-screen', () => {
+    broadcastWindowState();
+    miniPlayer?.raiseIfPinned();
+  });
+  mainWindow.on('leave-full-screen', () => {
+    broadcastWindowState();
+    miniPlayer?.raiseIfPinned();
+  });
+  mainWindow.on('maximize', () => {
+    broadcastWindowState();
+    miniPlayer?.raiseIfPinned();
+  });
+  mainWindow.on('unmaximize', () => {
+    broadcastWindowState();
+    miniPlayer?.raiseIfPinned();
+  });
+  mainWindow.on('focus', () => miniPlayer?.raiseIfPinned());
   mainWindow.on('minimize', () => miniPlayer?.handleMainMinimized());
   mainWindow.on('restore', () => miniPlayer?.handleMainRestored());
   mainWindow.on('show', () => miniPlayer?.handleMainRestored());

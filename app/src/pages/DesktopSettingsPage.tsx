@@ -1,12 +1,14 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { Activity, Monitor, PictureInPicture2, Pin } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { PageHeader } from '@/components/PageHeader';
-import { desktop, useDesktopSettings, useSetDesktopSettings } from '@/desktop';
+import { desktop, desktopSettingsKey, useDesktopSettings, useSetDesktopSettings } from '@/desktop';
 import { Toggle } from './IntegrationSettings';
 import { settingsUi } from './settingsStyles';
 
 /** Desktop app window, floating mini player, and tray/menu bar behaviour. */
 export default function DesktopSettingsPage() {
+  const queryClient = useQueryClient();
   const settings = useDesktopSettings();
   const set = useSetDesktopSettings();
   const mac = desktop?.platform === 'darwin';
@@ -20,12 +22,15 @@ export default function DesktopSettingsPage() {
     void api.state().then((vis) => {
       if (alive && vis) setMiniOpen(vis.open);
     });
-    const off = api.onVisibilityChange((vis) => setMiniOpen(vis.open));
+    const off = api.onVisibilityChange((vis) => {
+      setMiniOpen(vis.open);
+      void queryClient.invalidateQueries({ queryKey: desktopSettingsKey });
+    });
     return () => {
       alive = false;
       off();
     };
-  }, []);
+  }, [queryClient]);
 
   return (
     <div className={settingsUi.centered}>
@@ -81,7 +86,7 @@ export default function DesktopSettingsPage() {
               </div>
               <Toggle
                 label="Always on Top"
-                detail="Keep the floating Mini Player above other apps while you browse, code, or game."
+                detail="Keep the floating Mini Player pinned above BitChord and other desktop apps (including maximized & borderless full-screen windows)."
                 icon={<Pin size={18} />}
                 checked={settings.data?.miniPlayerAlwaysOnTop ?? true}
                 onChange={(on) => set.mutate({ miniPlayerAlwaysOnTop: on })}

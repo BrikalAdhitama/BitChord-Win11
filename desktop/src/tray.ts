@@ -487,6 +487,10 @@ function ensureTrayPopup(): BrowserWindow {
   return popup;
 }
 
+export function isTrayPopupVisible(): boolean {
+  return Boolean(trayPopup && !trayPopup.isDestroyed() && trayPopup.isVisible());
+}
+
 function toggleTrayPopup(): void {
   const popup = ensureTrayPopup();
   if (popup.isVisible()) {

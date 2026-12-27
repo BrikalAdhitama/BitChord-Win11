@@ -12,6 +12,7 @@ vi.mock('electron', () => ({
 }));
 
 const {
+  applyMiniTopMost,
   clampMiniPlayerBounds,
   DEFAULT_MINI_STATE,
   MINI_WINDOW_HEIGHT,
@@ -108,5 +109,40 @@ describe('normalizeMiniPlayerAction', () => {
     expect(normalizeMiniPlayerAction({ type: 'setVolume', volume: 2 })).toEqual({ type: 'setVolume', volume: 1 });
     expect(normalizeMiniPlayerAction({ type: 'setVolume', volume: -0.5 })).toEqual({ type: 'setVolume', volume: 0 });
     expect(normalizeMiniPlayerAction({ type: 'unknown' })).toBeNull();
+  });
+});
+
+describe('applyMiniTopMost', () => {
+  it('uses screen-saver relativeLevel 1 + moveTop on Windows when pinned', () => {
+    const setAlwaysOnTop = vi.fn();
+    const moveTop = vi.fn();
+    applyMiniTopMost({ isDestroyed: () => false, setAlwaysOnTop, moveTop }, true, 'win32');
+    expect(setAlwaysOnTop).toHaveBeenCalledWith(true, 'screen-saver', 1);
+    expect(moveTop).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses floating + moveTop on non-Windows platforms when pinned', () => {
+    const setAlwaysOnTop = vi.fn();
+    const moveTop = vi.fn();
+    applyMiniTopMost({ isDestroyed: () => false, setAlwaysOnTop, moveTop }, true, 'darwin');
+    expect(setAlwaysOnTop).toHaveBeenCalledWith(true, 'floating');
+    expect(moveTop).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears always-on-top cleanly when unpinned without calling moveTop', () => {
+    const setAlwaysOnTop = vi.fn();
+    const moveTop = vi.fn();
+    applyMiniTopMost({ isDestroyed: () => false, setAlwaysOnTop, moveTop }, false, 'win32');
+    expect(setAlwaysOnTop).toHaveBeenCalledWith(false, 'normal');
+    expect(moveTop).not.toHaveBeenCalled();
+  });
+
+  it('safely ignores destroyed or null windows', () => {
+    const setAlwaysOnTop = vi.fn();
+    const moveTop = vi.fn();
+    applyMiniTopMost({ isDestroyed: () => true, setAlwaysOnTop, moveTop }, true, 'win32');
+    applyMiniTopMost(null, true, 'win32');
+    expect(setAlwaysOnTop).not.toHaveBeenCalled();
+    expect(moveTop).not.toHaveBeenCalled();
   });
 });
