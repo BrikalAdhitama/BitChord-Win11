@@ -8,10 +8,13 @@ import { formatDuration } from '@/components/music/links';
 import { autoplaySectionStart, upcomingUserQueueIndices, type QueueEntry } from '@/playback/queue/timeline';
 import { useTurnOnAutomix } from '@/shell/AutomixWarning';
 import { CROSSFADE_CHOICES, usePlayer } from '@/state/player';
+import { useUi } from '@/state/ui';
 
-// Circular buttons matching FullScreenPlayer's ╬ô├┐├Ñ and ╬ô├»┬╗ circles (key colour when AutoPlay is on).
+// Circular buttons matching FullScreenPlayer's bottom dock & header actions.
 const circleButton =
   'grid size-8 flex-none place-items-center rounded-full bg-quinary text-primary transition-colors duration-100 hover:bg-quaternary aria-pressed:text-key';
+const circleButtonGlassy =
+  'liquid-glass relative grid size-8 flex-none place-items-center rounded-full text-primary/85 transition-[background-color,color] duration-150 hover:bg-white/18 hover:text-primary aria-pressed:bg-white/22 aria-pressed:text-primary';
 const list = 'flex flex-col';
 
 /** A row: 55px, [art] 40px [title] 1fr [right] 40px, gap 12px, radius 6px; a key-colour line where a drag would drop. */
@@ -21,12 +24,14 @@ function Row({
   onDragStart,
   onDropAt,
   dragging,
+  glassy,
 }: {
   entry: QueueEntry;
   at: number;
   onDragStart: (at: number) => void;
   onDropAt: (at: number) => void;
   dragging: boolean;
+  glassy: boolean;
 }) {
   const { jumpTo, removeAt, playNext } = usePlayer.getState();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -36,7 +41,11 @@ function Row({
 
   return (
     <li
-      className="group/row relative grid h-[55px] grid-cols-[auto_minmax(0,1fr)_40px] items-center gap-x-3 rounded-row px-2.5 [contain:layout_style] [content-visibility:auto] [contain-intrinsic-size:auto_55px] hover:bg-quinary data-dragging:opacity-40 data-over:before:absolute data-over:before:inset-x-2.5 data-over:before:-top-px data-over:before:border-t-2 data-over:before:border-t-key"
+      className={`group/row relative grid h-[55px] grid-cols-[auto_minmax(0,1fr)_40px] items-center gap-x-3 rounded-row px-2.5 [contain:layout_style] [content-visibility:auto] [contain-intrinsic-size:auto_55px] data-dragging:opacity-40 data-over:before:absolute data-over:before:inset-x-2.5 data-over:before:-top-px data-over:before:border-t-2 data-over:before:border-t-key ${
+        glassy
+          ? 'transition-[background-color,box-shadow] duration-150 hover:bg-white/12 hover:shadow-[inset_0_0.5px_0_rgba(255,255,255,0.22)]'
+          : 'hover:bg-quinary'
+      }`}
       data-over={over || undefined}
       data-dragging={dragging || undefined}
       draggable
@@ -63,9 +72,13 @@ function Row({
           aspect={track.video ? 16 / 9 : 1}
           radius="var(--radius-artwork-small)"
         />
-        {/* The Γ£ò over the artwork's top-left, on hover. */}
+        {/* The × over the artwork's top-left, on hover. */}
         <button
-          className="absolute -top-1.5 -left-1.5 hidden size-[22px] place-items-center rounded-full bg-thick-material text-primary shadow-[0_1px_3px_#0004] [backdrop-filter:blur(10px)] group-hover/row:grid"
+          className={
+            glassy
+              ? 'liquid-glass absolute -top-1.5 -left-1.5 hidden size-[22px] place-items-center rounded-full text-white hover:bg-white/22 group-hover/row:grid'
+              : 'absolute -top-1.5 -left-1.5 hidden size-[22px] place-items-center rounded-full bg-thick-material text-primary shadow-[0_1px_3px_#0004] [backdrop-filter:blur(10px)] group-hover/row:grid'
+          }
           aria-label={`Remove ${track.title}`}
           onClick={() => removeAt(at)}
         >
@@ -79,7 +92,11 @@ function Row({
       <div className="relative grid items-center justify-items-end">
         <span className="type-body tabular-nums text-secondary group-hover/row:invisible group-has-[[data-open]]/row:invisible">{formatDuration(track.durationSec)}</span>
         <button
-          className="absolute inset-y-0 right-0 my-auto hidden size-7 place-items-center rounded-full text-key group-hover/row:grid data-open:grid"
+          className={
+            glassy
+              ? 'liquid-glass absolute inset-y-0 right-0 my-auto hidden size-7 place-items-center rounded-full text-white hover:bg-white/20 group-hover/row:grid data-open:grid'
+              : 'absolute inset-y-0 right-0 my-auto hidden size-7 place-items-center rounded-full text-key group-hover/row:grid data-open:grid'
+          }
           aria-label={`More options for ${track.title}`}
           aria-haspopup="menu"
           data-open={anchor !== null || undefined}
@@ -320,11 +337,13 @@ export function UpNext({ sidePanel = false }: { sidePanel?: boolean }) {
   const automix = usePlayer((s) => s.automix);
   const exclusiveActive = usePlayer((s) => Boolean(s.exclusiveState?.active));
   const mixerBypassed = useBitPerfectBypass(exclusiveActive);
+  const glassy = useUi((s) => s.fullScreenTheme === 'glassy');
   const { clearUpNext, setAutoplay, setCrossfade, move } = usePlayer.getState();
   const automixWarning = useTurnOnAutomix();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const close = useCallback(() => setAnchor(null), []);
+  const actionCircle = glassy ? circleButtonGlassy : circleButton;
 
   const tiers = queue.map((e) => e.tier);
   const autoplayAt = autoplaySectionStart(tiers, index);
@@ -340,6 +359,7 @@ export function UpNext({ sidePanel = false }: { sidePanel?: boolean }) {
         key={entry.entryId}
         entry={entry}
         at={at}
+        glassy={glassy}
         dragging={dragFrom === at}
         onDragStart={setDragFrom}
         onDropAt={(to) => {
@@ -357,12 +377,19 @@ export function UpNext({ sidePanel = false }: { sidePanel?: boolean }) {
           {playingFrom && <p className="truncate type-callout text-secondary">Playing from {playingFrom}</p>}
         </div>
         {canClear && (
-          <button className="mr-1 type-title-3 text-key" onClick={clearUpNext}>
+          <button
+            className={
+              glassy
+                ? 'liquid-glass relative mr-1 rounded-pill px-3 py-1 type-callout-emphasized text-primary/90 transition-colors hover:bg-white/18 hover:text-primary'
+                : 'mr-1 type-title-3 text-key'
+            }
+            onClick={clearUpNext}
+          >
             Clear
           </button>
         )}
         <button
-          className={circleButton}
+          className={actionCircle}
           aria-label="AutoPlay"
           title="AutoPlay: keep playing similar music when the queue ends"
           aria-pressed={autoplay}
@@ -370,7 +397,7 @@ export function UpNext({ sidePanel = false }: { sidePanel?: boolean }) {
         >
           <InfinityIcon size={18} strokeWidth={2.2} />
         </button>
-        <button className={circleButton} aria-label="Playback options" aria-haspopup="menu" onClick={(e) => setAnchor(e.currentTarget)}>
+        <button className={actionCircle} aria-label="Playback options" aria-haspopup="menu" onClick={(e) => setAnchor(e.currentTarget)}>
           <MoreHorizontal size={18} />
         </button>
         {anchor && (

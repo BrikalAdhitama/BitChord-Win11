@@ -184,6 +184,7 @@ export interface MiniPlayerThemePayload {
   textPrimary: string;
   textSecondary: string;
   lightMode: boolean;
+  glassy: boolean;
 }
 
 export interface MiniPlayerPayload {

@@ -80,6 +80,7 @@ describe('normalizeMiniPlayerState', () => {
         bg: '#1c1824',
         accent: '#a295e0',
         lightMode: false,
+        glassy: true,
       },
     });
     expect(next.title).toBe('MONTAGEM VAMPIRA');
@@ -90,6 +91,8 @@ describe('normalizeMiniPlayerState', () => {
     expect(next.theme.bg).toBe('#1c1824');
     expect(next.theme.accent).toBe('#a295e0');
     expect(next.theme.stroke).toBe(DEFAULT_MINI_STATE.theme.stroke);
+    expect(next.theme.glassy).toBe(true);
+    expect(DEFAULT_MINI_STATE.theme.glassy).toBe(false);
   });
 
   it('rejects malformed payloads gracefully', () => {

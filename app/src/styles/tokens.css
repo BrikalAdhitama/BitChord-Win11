@@ -348,7 +348,7 @@
   --systemStandardThinMaterialSover: color-mix(in srgb, var(--win-chrome-bg) 90%, transparent);
   --systemStandardThickMaterialSover: color-mix(in srgb, var(--win-chrome-bg) 96%, transparent);
   --systemHeaderMaterialSover: color-mix(in srgb, var(--win-content-top) 92%, transparent);
-  --liquidGlassTint: color-mix(in srgb, var(--win-chrome-bg) 82%, transparent);
+  --liquidGlassTint: color-mix(in srgb, var(--win-chrome-bg) 52%, rgba(255, 255, 255, 0.12));
 
   --button-pill-background-color: var(--win-accent);
   --button-pill-color: var(--win-accent-on-fill);
@@ -417,5 +417,5 @@
   --systemTertiary: var(--systemTertiary-onDark);
   --systemQuaternary: #ffffff2e;
   --systemQuinary: #ffffff1a;
-  --liquidGlassTint: #ffffff0f;
+  --liquidGlassTint: rgba(255, 255, 255, 0.11);
 }
