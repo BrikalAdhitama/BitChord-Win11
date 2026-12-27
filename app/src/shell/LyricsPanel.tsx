@@ -21,6 +21,7 @@ import { useLyrics, useLyricsUi } from '@/lyrics/useLyrics';
 import { useIsDarkTheme } from '@/lib/usePageTint';
 import { useKaraoke } from '@/playback/karaoke/store';
 import { getAudio, getAudioOutputDelaySec, getPlayhead, isRemote, usePlayer } from '@/state/player';
+import { useUi } from '@/state/ui';
 import { KaraokeControl, KaraokeNote } from './KaraokeControl';
 import { LyricsSettings } from './LyricsSettings';
 
@@ -476,12 +477,19 @@ function LyricsView({
     void el.toggleRomanization();
     setRomanization(el.showRomanization);
   };
+  const glassy = useUi((s) => s.fullScreenTheme === 'glassy');
   const toggleTranslation = () => {
     const el = element.current;
     if (!el) return;
     void el.toggleTranslation();
     setTranslation(el.showTranslation);
   };
+
+  const pillSurface = glassy
+    ? 'liquid-glass'
+    : full
+      ? 'bg-[#ffffff1f] shadow-[inset_0_0_0_0.5px_#ffffff17]'
+      : 'border border-[var(--win-stroke,rgba(255,255,255,0.12))] bg-[var(--win-panel-bg,var(--opaqueShelfBG))] shadow-glass';
 
   // am-lyrics renders and scrolls itself; it only needs the space. Full screen fades it out at the top and bottom.
   return (
@@ -494,9 +502,8 @@ function LyricsView({
             : 'flex min-h-0 flex-1'
         }
       />
-      {/* A floating glass capsule over the lines, revealed with the provider
-          picker on hover; the same control in the side panel and full screen. */}
-      <div className="liquid-glass pointer-events-none absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-pill p-1 opacity-0 scale-[0.98] transition-[opacity,scale] duration-200 ease-out group-hover/panel:pointer-events-auto group-hover/panel:opacity-100 group-hover/panel:scale-100 focus-within:pointer-events-auto focus-within:opacity-100 focus-within:scale-100">
+      {/* Floating capsule over the lines: matte in Simple mode, liquid-glass in Glassy mode. */}
+      <div className={`${pillSurface} pointer-events-none absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-pill p-1 opacity-0 scale-[0.98] transition-[opacity,scale] duration-200 ease-out group-hover/panel:pointer-events-auto group-hover/panel:opacity-100 group-hover/panel:scale-100 focus-within:pointer-events-auto focus-within:opacity-100 focus-within:scale-100`}>
         <button
           type="button"
           className={`grid size-9 place-items-center rounded-pill transition-[background-color,color,scale] active:scale-95 ${
@@ -555,10 +562,14 @@ function ProviderPicker({
   const picked = useLyricsUi((s) => s.picked[videoId]);
   const pick = useLyricsUi((s) => s.pick);
   const karaokeOn = useKaraoke((s) => s.on);
+  const glassy = useUi((s) => s.fullScreenTheme === 'glassy');
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [settings, setSettings] = useState(false);
   const close = useCallback(() => setAnchor(null), []);
   const label = current === 'local' ? 'Offline Cache' : current ? sourceById(current)?.label : 'Lyrics';
+  const panelPillSurface = glassy
+    ? 'liquid-glass'
+    : 'border border-[var(--win-stroke,rgba(255,255,255,0.12))] bg-[var(--win-panel-bg,var(--opaqueShelfBG))] shadow-glass';
 
   return (
     // Shown on hover (or kept visible while Karaoke is active): in full screen it sits quietly
@@ -574,7 +585,7 @@ function ProviderPicker({
         className={
           full
             ? 'contents'
-            : `liquid-glass relative flex items-center gap-1 rounded-pill p-1 transition-[opacity,scale] duration-200 ease-out ${karaokeOn ? 'pointer-events-auto opacity-100 scale-100' : 'opacity-0 scale-[0.98] group-hover/panel:pointer-events-auto group-hover/panel:opacity-100 group-hover/panel:scale-100 focus-within:pointer-events-auto focus-within:opacity-100 focus-within:scale-100'}`
+            : `${panelPillSurface} relative flex items-center gap-1 rounded-pill p-1 transition-[opacity,scale] duration-200 ease-out ${karaokeOn ? 'pointer-events-auto opacity-100 scale-100' : 'opacity-0 scale-[0.98] group-hover/panel:pointer-events-auto group-hover/panel:opacity-100 group-hover/panel:scale-100 focus-within:pointer-events-auto focus-within:opacity-100 focus-within:scale-100'}`
         }
       >
         <button
