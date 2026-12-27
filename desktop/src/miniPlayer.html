@@ -113,6 +113,30 @@
         box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.35);
       }
 
+      /* Soft blurred album-art refraction visible strictly in Glassy mode (hidden in matte Simple mode) */
+      .glass-art-bg {
+        position: absolute;
+        inset: -24px;
+        width: calc(100% + 48px);
+        height: calc(100% + 48px);
+        object-fit: cover;
+        filter: blur(28px) saturate(1.6) brightness(0.68);
+        opacity: 0;
+        pointer-events: none;
+        display: none;
+        transition: opacity 0.35s ease;
+      }
+
+      .card.glassy .glass-art-bg.visible {
+        display: block;
+        opacity: 0.42;
+      }
+
+      .card.glassy.light .glass-art-bg.visible {
+        filter: blur(28px) saturate(1.4) brightness(1.1);
+        opacity: 0.24;
+      }
+
       .top-row {
         position: relative;
         z-index: 1;
@@ -551,6 +575,7 @@
   <body>
     <div class="stage">
       <div class="card" id="card">
+        <img class="glass-art-bg" id="glassArtBg" alt="" aria-hidden="true" referrerpolicy="no-referrer" />
         <div class="top-row">
           <button type="button" class="art-btn" id="artBtn" title="Open BitChord">
             <img class="art-img" id="artImg" alt="" referrerpolicy="no-referrer" />
@@ -658,6 +683,7 @@
       const api = window.bitchordMini;
       const root = document.documentElement;
       const card = document.getElementById('card');
+      const glassArtBg = document.getElementById('glassArtBg');
       const artBtn = document.getElementById('artBtn');
       const artImg = document.getElementById('artImg');
       const artFallback = document.getElementById('artFallback');
@@ -769,10 +795,14 @@
             artImg.src = url;
             artImg.classList.add('visible');
             artFallback.style.display = 'none';
+            glassArtBg.src = url;
+            glassArtBg.classList.add('visible');
           } else {
             artImg.removeAttribute('src');
             artImg.classList.remove('visible');
             artFallback.style.display = '';
+            glassArtBg.removeAttribute('src');
+            glassArtBg.classList.remove('visible');
           }
         }
 

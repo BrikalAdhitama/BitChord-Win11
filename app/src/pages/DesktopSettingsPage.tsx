@@ -79,7 +79,7 @@ export default function DesktopSettingsPage() {
                 <button
                   type="button"
                   onClick={() => void desktop?.miniPlayer?.toggle()}
-                  className="flex-none rounded-pill bg-quinary px-3.5 py-1.5 type-callout-emphasized text-primary transition-colors hover:bg-quaternary"
+                  className="bc-glass-btn flex-none rounded-pill bg-quinary px-3.5 py-1.5 type-callout-emphasized text-primary transition-colors hover:bg-quaternary"
                 >
                   {miniOpen ? 'Close' : 'Open'}
                 </button>

@@ -67,7 +67,7 @@ function SegmentedPills<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className="inline-flex flex-none items-center gap-0.5 rounded-pill bg-quaternary p-[3px]"
+      className="bc-glass-pill-rail inline-flex flex-none items-center gap-0.5 rounded-pill bg-quaternary p-[3px]"
     >
       {options.map((option) => {
         const active = value === option.value;
@@ -80,7 +80,7 @@ function SegmentedPills<T extends string>({
             onClick={() => onChange(option.value)}
             className={`rounded-pill px-3 py-1 type-callout-emphasized transition-[background-color,color,box-shadow] duration-150 ${
               active
-                ? 'bg-page text-primary shadow-[0_1px_4px_rgb(0_0_0/0.22)]'
+                ? 'bc-glass-pill-active bg-page text-primary shadow-[0_1px_4px_rgb(0_0_0/0.22)]'
                 : 'text-secondary hover:text-primary'
             }`}
           >
@@ -293,13 +293,13 @@ export default function AppearanceSettingsPage() {
           <div className={`${settingsUi.row} gap-4`}>
             <span className={settingsUi.rowIcon} aria-hidden="true"><Layers size={18} /></span>
             <span className={settingsUi.rowText}>
-              <span>Full Screen &amp; Overlay Style</span>
+              <span>UI Style</span>
               <span className={settingsUi.rowDetail}>
-                Simple keeps everything solid matte; Glassy applies unified liquid glass across Full Screen, Lyrics, Up Next, Side Panel, and Floating Mini Player.
+                Simple keeps the entire app crisp solid matte; Glassy transforms the whole app — sidebar, top bar, menus, cards, dialogs, Full Screen, and Mini Player — into unified liquid glass.
               </span>
             </span>
             <SegmentedPills
-              label="Full Screen Theme"
+              label="UI Style"
               value={fullScreenTheme}
               options={FULLSCREEN_THEME_OPTIONS}
               onChange={setFullScreenTheme}

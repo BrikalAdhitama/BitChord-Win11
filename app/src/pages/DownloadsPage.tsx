@@ -354,7 +354,7 @@ function ActiveDownloadsStrip({ entriesById }: { entriesById: Map<string, Downlo
   return (
     <section
       aria-label="Active downloads"
-      className="mx-(--body-gutter) mb-6 overflow-hidden rounded-[14px] bg-quinary shadow-[0_4px_20px_rgb(0_0_0/0.14)] ring-1 ring-white/10"
+      className="bc-glass-group mx-(--body-gutter) mb-6 overflow-hidden rounded-[14px] bg-quinary shadow-[0_4px_20px_rgb(0_0_0/0.14)] ring-1 ring-white/10"
     >
       <div className="flex items-center justify-between border-b border-divider px-4 py-2.5 type-subhead-emphasized uppercase tracking-[0.08em] text-secondary">
         <span>Active Queue</span>
@@ -725,7 +725,7 @@ export default function DownloadsPage() {
         <div
           role="tablist"
           aria-label="Downloads views"
-          className="inline-flex items-center gap-0.5 rounded-pill bg-quinary p-[3px] shadow-[inset_0_0_0_0.75px_var(--systemQuaternary)]"
+          className="bc-glass-pill-rail inline-flex items-center gap-0.5 rounded-pill bg-quinary p-[3px] shadow-[inset_0_0_0_0.75px_var(--systemQuaternary)]"
         >
           {(
             [
@@ -744,7 +744,7 @@ export default function DownloadsPage() {
                 onClick={() => setTab(item.id)}
                 className={`rounded-pill px-4 py-1.5 type-callout-emphasized transition-[background-color,color,box-shadow] duration-150 ${
                   active
-                    ? 'bg-page text-primary shadow-[0_1px_4px_rgb(0_0_0/0.25)]'
+                    ? 'bc-glass-pill-active bg-page text-primary shadow-[0_1px_4px_rgb(0_0_0/0.25)]'
                     : 'text-secondary hover:text-primary'
                 }`}
               >
