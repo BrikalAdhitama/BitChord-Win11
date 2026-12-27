@@ -12,6 +12,8 @@ import { config } from '@/config';
 import { desktop } from '@/desktop';
 import { useExtension } from '@/extension/useExtension';
 import { isMobileBrowser } from '@/lib/platform';
+import { sizedArtwork } from '@/lib/artwork';
+import { usePlayer } from '@/state/player';
 import { startWin11ThemeSync, useUi } from '@/state/ui';
 import { startListeningStatsTracker } from '@/playback/listeningStats';
 import { startCoverThemeSync } from './coverThemeSync';
@@ -41,6 +43,50 @@ const isWinChrome = desktop?.platform === 'win32';
  * The app frame (report §1): glass sidebar, the scrolling page, the floating
  * player pill, the side panel, and the bottom band when there is one.
  */
+/** Soft ambient blurred artwork + accent backdrop active only in full-app Glassy mode. */
+function AppGlassyBackdrop() {
+  const artworkUrl = usePlayer((s) => s.nowPlaying?.artworkUrl ?? null);
+  const theme = useUi((s) => s.theme);
+  const isLight =
+    theme === 'light' ||
+    (theme === 'system' && typeof window !== 'undefined' && !window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+  return (
+    <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
+      {/* Ambient multi-point accent glow so glass chrome always refracts rich depth even while idle */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background: isLight
+            ? 'radial-gradient(68% 60% at 14% 8%, color-mix(in srgb, var(--keyColor) 26%, transparent), transparent 68%), radial-gradient(60% 56% at 88% 18%, rgba(124, 152, 245, 0.24), transparent 70%), radial-gradient(65% 65% at 52% 96%, color-mix(in srgb, var(--keyColor) 18%, transparent), transparent 72%)'
+            : 'radial-gradient(68% 62% at 12% 6%, color-mix(in srgb, var(--keyColor) 36%, transparent), transparent 68%), radial-gradient(58% 58% at 88% 16%, rgba(120, 140, 235, 0.22), transparent 70%), radial-gradient(72% 64% at 48% 100%, color-mix(in srgb, var(--keyColor) 24%, transparent), transparent 72%)',
+        }}
+      />
+      {artworkUrl && (
+        <img
+          key={artworkUrl}
+          src={sizedArtwork(artworkUrl, 160)}
+          alt=""
+          referrerPolicy="no-referrer"
+          decoding="async"
+          draggable={false}
+          className={`absolute inset-0 size-full scale-125 object-cover blur-[78px] saturate-[1.55] transition-opacity duration-700 ease-out ${
+            isLight ? 'opacity-28 brightness-[1.15]' : 'opacity-46 brightness-[0.72]'
+          }`}
+        />
+      )}
+      <div
+        className="absolute inset-0"
+        style={{
+          background: isLight
+            ? 'linear-gradient(180deg, rgba(248, 249, 253, 0.56) 0%, rgba(244, 246, 251, 0.68) 100%)'
+            : 'linear-gradient(180deg, rgba(10, 11, 16, 0.34) 0%, rgba(10, 11, 16, 0.52) 100%)',
+        }}
+      />
+    </div>
+  );
+}
+
 /** Separate component so phase changes do not re-render the shell or active page. */
 function FullScreenHost() {
   const mounted = useUi((s) => s.fullScreenPhase !== 'closed');
@@ -86,6 +132,7 @@ export function AppShell() {
   const bannerDismissed = useUi((s) => s.installBannerDismissed);
   const dismissBanner = useUi((s) => s.dismissInstallBanner);
   const fullScreen = useUi((s) => s.fullScreen);
+  const glassy = useUi((s) => s.fullScreenTheme === 'glassy');
   const [fullScreenMounted, setFullScreenMounted] = useState(fullScreen);
   if (fullScreen && !fullScreenMounted) setFullScreenMounted(true);
   useEffect(() => { if (!fullScreen) setFullScreenMounted(false); }, [fullScreen]);
@@ -173,6 +220,7 @@ export function AppShell() {
             willChange: 'transform, opacity',
           }}
         >
+          {glassy && <AppGlassyBackdrop />}
           <Sidebar />
           {!isWinChrome && <MobileTopBar />}
           <main
@@ -180,8 +228,12 @@ export function AppShell() {
             id="scrollable-page"
             className={
               isWinChrome
-                ? 'absolute top-(--win-topbar-height,52px) right-0 bottom-0 left-(--web-navigation-width) overflow-x-hidden overflow-y-auto overscroll-contain rounded-tl-[10px] border-t border-l border-[var(--win-stroke,rgba(255,255,255,0.08))] bg-[linear-gradient(180deg,var(--win-content-top,var(--pageBG)),var(--win-content-bottom,var(--pageBG)))] will-change-[scroll-position] [contain:strict] [scrollbar-gutter:stable] data-tint:bg-(--page-tint) data-tint:bg-none data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in'
-                : 'absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain pl-(--web-navigation-width) will-change-[scroll-position] [contain:strict] [scrollbar-gutter:stable] data-tint:bg-(--page-tint) data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in max-sm:pt-(--mobile-top-bar-height) max-sm:pl-0'
+                ? glassy
+                  ? 'absolute top-(--win-topbar-height,52px) right-0 bottom-0 left-(--web-navigation-width) z-[1] overflow-x-hidden overflow-y-auto overscroll-contain rounded-tl-[12px] border-t border-l border-white/16 bg-[color-mix(in_srgb,var(--win-content-top,var(--pageBG))_44%,transparent)] shadow-[inset_1px_1px_0_rgba(255,255,255,0.14)] [backdrop-filter:blur(18px)_saturate(155%)] will-change-[scroll-position] [contain:strict] [scrollbar-gutter:stable] data-tint:bg-(--page-tint) data-tint:bg-none data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in'
+                  : 'absolute top-(--win-topbar-height,52px) right-0 bottom-0 left-(--web-navigation-width) overflow-x-hidden overflow-y-auto overscroll-contain rounded-tl-[10px] border-t border-l border-[var(--win-stroke,rgba(255,255,255,0.08))] bg-[linear-gradient(180deg,var(--win-content-top,var(--pageBG)),var(--win-content-bottom,var(--pageBG)))] will-change-[scroll-position] [contain:strict] [scrollbar-gutter:stable] data-tint:bg-(--page-tint) data-tint:bg-none data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in'
+                : glassy
+                  ? 'absolute inset-0 z-[1] overflow-x-hidden overflow-y-auto overscroll-contain bg-transparent pl-(--web-navigation-width) will-change-[scroll-position] [contain:strict] [scrollbar-gutter:stable] data-tint:bg-(--page-tint) data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in max-sm:pt-(--mobile-top-bar-height) max-sm:pl-0'
+                  : 'absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain pl-(--web-navigation-width) will-change-[scroll-position] [contain:strict] [scrollbar-gutter:stable] data-tint:bg-(--page-tint) data-tint:transition-[background-color] data-tint:duration-300 data-tint:ease-in max-sm:pt-(--mobile-top-bar-height) max-sm:pl-0'
             }
           >
             <div

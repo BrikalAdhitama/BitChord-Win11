@@ -230,14 +230,14 @@ export default function StatsPage() {
   };
 
   const cardClass =
-    'rounded-[10px] border border-[var(--win-stroke,rgba(255,255,255,0.08))] bg-[var(--win-card-bg,rgba(255,255,255,0.04))] p-4';
+    'bc-glass-card rounded-[10px] border border-[var(--win-stroke,rgba(255,255,255,0.08))] bg-[var(--win-card-bg,rgba(255,255,255,0.04))] p-4';
 
   return (
     <div className="mx-auto max-w-[1040px] pb-12">
       <div className="flex flex-wrap items-end justify-between gap-4 pr-(--body-gutter)">
         <PageHeader title="Listening Stats" />
         <div className="flex flex-wrap items-center gap-2 pb-1">
-          <div className="inline-flex items-center gap-0.5 rounded-pill bg-quaternary p-[3px]" role="radiogroup" aria-label="Timeframe">
+          <div className="bc-glass-pill-rail inline-flex items-center gap-0.5 rounded-pill bg-quaternary p-[3px]" role="radiogroup" aria-label="Timeframe">
             {RANGE_OPTIONS.map((opt) => {
               const active = range === opt.value;
               return (
@@ -248,7 +248,7 @@ export default function StatsPage() {
                   aria-checked={active}
                   onClick={() => setRange(opt.value)}
                   className={`rounded-pill px-3 py-1 type-callout-emphasized transition-colors ${
-                    active ? 'bg-page text-primary shadow-[0_1px_4px_rgb(0_0_0/0.22)]' : 'text-secondary hover:text-primary'
+                    active ? 'bc-glass-pill-active bg-page text-primary shadow-[0_1px_4px_rgb(0_0_0/0.22)]' : 'text-secondary hover:text-primary'
                   }`}
                 >
                   {opt.label}

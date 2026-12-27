@@ -5,14 +5,14 @@
 
 const row = 'relative flex items-center justify-between px-4 py-[14px] type-title-3 hairline-[16px] transition-colors duration-150 hover:bg-white/5';
 const integration = 'relative grid items-center gap-x-3 px-4 py-[11px] type-title-3 hairline-[52px]';
-const fieldLook = 'rounded-[10px] border-0 bg-quaternary px-3 py-[7px] type-body text-primary shadow-[inset_0_1px_2px_rgb(0_0_0/0.12)] outline-none placeholder:text-tertiary focus-visible:ring-2 focus-visible:ring-key/60';
+const fieldLook = 'bc-glass-input rounded-[10px] border-0 bg-quaternary px-3 py-[7px] type-body text-primary shadow-[inset_0_1px_2px_rgb(0_0_0/0.12)] outline-none placeholder:text-tertiary focus-visible:ring-2 focus-visible:ring-key/60';
 const field = `w-[220px] flex-none ${fieldLook}`;
 
 export const settingsUi = {
   /** The page title and its rows as one column, centred in the page. */
   centered: 'mx-auto max-w-[calc(640px+2*var(--body-gutter))]',
   body: 'mx-(--body-gutter) mt-5 mb-[120px] max-w-[640px]',
-  group: 'overflow-hidden rounded-[14px] bg-quinary shadow-[0_4px_20px_rgb(0_0_0/0.18)] ring-1 ring-white/10',
+  group: 'bc-glass-group overflow-hidden rounded-[14px] bg-quinary shadow-[0_4px_20px_rgb(0_0_0/0.18)] ring-1 ring-white/10',
   sectionHeader: 'mx-4 mt-8 mb-2 type-subhead-emphasized uppercase text-secondary tracking-[0.12em] opacity-80',
   sectionHeaderFirst: 'mx-4 mt-0 mb-2 type-subhead-emphasized uppercase text-secondary tracking-[0.12em] opacity-80',
   footer: 'mx-4 mt-2 type-callout text-secondary',
@@ -48,7 +48,7 @@ export const settingsUi = {
   /** Settings: an integration row that opens a page of its own. */
   linkRow: 'w-full cursor-pointer text-start hover:bg-quaternary',
   /** A row's own action, after its status (Connect, Disconnect). */
-  inlineButton: 'ml-2 rounded-[12px] bg-quaternary px-2.5 py-[3px] type-callout-emphasized text-primary disabled:opacity-50',
+  inlineButton: 'bc-glass-btn ml-2 rounded-[12px] bg-quaternary px-2.5 py-[3px] type-callout-emphasized text-primary disabled:opacity-50',
   inlineLink: 'text-key',
 
   switch: [
@@ -61,5 +61,5 @@ export const settingsUi = {
   /** A row's main action beside a field (Join, Add). */
   primaryButton: 'flex-none rounded-pill bg-key-bg px-4 py-1.5 type-body-emphasized text-white disabled:opacity-45',
   /** Its quieter sibling (Test, Remove), the same size. */
-  secondaryButton: 'flex-none rounded-pill bg-quaternary px-4 py-1.5 type-body-emphasized text-primary hover:bg-tertiary/30 disabled:opacity-45',
+  secondaryButton: 'bc-glass-btn flex-none rounded-pill bg-quaternary px-4 py-1.5 type-body-emphasized text-primary hover:bg-tertiary/30 disabled:opacity-45',
 };

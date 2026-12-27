@@ -104,7 +104,7 @@ export default function SettingsPage() {
           <form className="relative flex items-center" role="search" onSubmit={(e) => e.preventDefault()}>
             <Search size={15} strokeWidth={2.4} className="pointer-events-none absolute left-2.5 text-secondary" aria-hidden="true" />
             <input
-              className="h-[38px] w-full rounded-pill border border-search-border bg-page pt-1.5 pr-[30px] pb-[5px] pl-7 type-body text-primary placeholder:text-tertiary [&::-webkit-search-cancel-button]:hidden"
+              className="bc-glass-input h-[38px] w-full rounded-pill border border-search-border bg-page pt-1.5 pr-[30px] pb-[5px] pl-7 type-body text-primary placeholder:text-tertiary [&::-webkit-search-cancel-button]:hidden"
               type="search"
               value={query}
               placeholder="Search settings"

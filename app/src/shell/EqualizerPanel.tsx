@@ -40,7 +40,7 @@ function EqCurveSvg({ gains, preampDb, enabled }: { gains: readonly number[]; pr
   }, [gains, preampDb, enabled]);
 
   return (
-    <div className="relative overflow-hidden rounded-[8px] border border-white/[0.07] bg-black/20 px-2 py-1.5">
+    <div className="bc-glass-card relative overflow-hidden rounded-[8px] border border-white/[0.07] bg-black/20 px-2 py-1.5">
       <svg viewBox="0 0 520 88" className="h-[78px] w-full" aria-hidden="true">
         <defs>
           <linearGradient id="bc-eq-fill" x1="0" y1="0" x2="0" y2="1">
@@ -260,7 +260,7 @@ export function EqualizerDialog({ onClose }: { onClose: () => void }) {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-(--z-modal) grid animate-fade place-items-center bg-scrim p-4"
+      className="bc-glass-scrim fixed inset-0 z-(--z-modal) grid animate-fade place-items-center bg-scrim p-4"
       onPointerDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -269,7 +269,7 @@ export function EqualizerDialog({ onClose }: { onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-label="10-Band Equalizer"
-        className="relative flex w-[min(640px,calc(100vw-32px))] animate-zoom flex-col gap-3 rounded-[14px] border border-[var(--win-stroke,rgba(255,255,255,0.1))] bg-[var(--win-panel-bg,var(--pageBG))] p-5 shadow-glass"
+        className="bc-glass-dialog relative flex w-[min(640px,calc(100vw-32px))] animate-zoom flex-col gap-3 rounded-[14px] border border-[var(--win-stroke,rgba(255,255,255,0.1))] bg-[var(--win-panel-bg,var(--pageBG))] p-5 shadow-glass"
       >
         <button
           type="button"

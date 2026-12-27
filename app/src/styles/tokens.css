@@ -407,6 +407,51 @@
 }
 
 /*
+ * Full-app Glassy mode (`data-ui-style="glassy"`): transforms all menus, cards,
+ * chrome, inputs, dialogs, side panels, and floating overlays into cohesive
+ * frosted liquid glass while leaving Simple mode 100% solid matte untouched.
+ */
+:root[data-ui-style='glassy'] {
+  --glassMaterialBackground: rgba(255, 255, 255, 0.58);
+  --menuMaterialBackground: rgba(250, 250, 255, 0.72);
+  --systemStandardThinMaterialSover: rgba(255, 255, 255, 0.56);
+  --systemStandardThickMaterialSover: rgba(255, 255, 255, 0.72);
+  --systemHeaderMaterialSover: rgba(255, 255, 255, 0.62);
+  --systemQuinary: rgba(255, 255, 255, 0.44);
+  --systemQuaternary: rgba(255, 255, 255, 0.62);
+  --liquidGlassTint: rgba(255, 255, 255, 0.46);
+  --glassMaterialShadowColor: rgba(0, 0, 0, 0.16);
+}
+
+:root[data-ui-style='glassy'][data-theme='dark'] {
+  --glassMaterialBackground: rgba(24, 24, 30, 0.52);
+  --menuMaterialBackground: rgba(22, 22, 28, 0.62);
+  --systemStandardThinMaterialSover: rgba(22, 22, 28, 0.48);
+  --systemStandardThickMaterialSover: rgba(20, 20, 26, 0.66);
+  --systemHeaderMaterialSover: rgba(20, 20, 26, 0.54);
+  --systemQuinary: rgba(255, 255, 255, 0.085);
+  --systemQuaternary: rgba(255, 255, 255, 0.145);
+  --tracklistHoverColor: rgba(255, 255, 255, 0.095);
+  --liquidGlassTint: rgba(255, 255, 255, 0.11);
+  --glassMaterialShadowColor: rgba(0, 0, 0, 0.38);
+}
+
+:root[data-ui-style='glassy'][data-win11='true'] {
+  --win-card-bg: color-mix(in srgb, var(--win-chrome-bg) 42%, rgba(255, 255, 255, 0.08));
+  --win-input-bg: rgba(255, 255, 255, 0.09);
+  --win-lcd-bg: rgba(255, 255, 255, 0.1);
+  --win-stroke: rgba(255, 255, 255, 0.17);
+  --win-divider: rgba(255, 255, 255, 0.12);
+  --win-nav-selected: rgba(255, 255, 255, 0.15);
+  --glassMaterialBackground: color-mix(in srgb, var(--win-chrome-bg) 48%, rgba(255, 255, 255, 0.08));
+  --menuMaterialBackground: color-mix(in srgb, var(--win-chrome-bg) 56%, rgba(255, 255, 255, 0.1));
+  --systemStandardThinMaterialSover: color-mix(in srgb, var(--win-chrome-bg) 46%, rgba(255, 255, 255, 0.07));
+  --systemStandardThickMaterialSover: color-mix(in srgb, var(--win-chrome-bg) 62%, rgba(255, 255, 255, 0.09));
+  --systemHeaderMaterialSover: color-mix(in srgb, var(--win-chrome-bg) 52%, rgba(255, 255, 255, 0.08));
+  --liquidGlassTint: color-mix(in srgb, var(--win-chrome-bg) 38%, rgba(255, 255, 255, 0.13));
+}
+
+/*
  * The full-screen player always stands on a dark mesh, so it takes the
  * on-dark colours whatever the page's appearance.
  */

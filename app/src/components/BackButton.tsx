@@ -5,8 +5,8 @@ const base =
   'inline-grid size-9 flex-none place-items-center rounded-full transition-[background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-key';
 
 const variants = {
-  // On the page: the same quiet grey circle as the artwork actions.
-  default: 'bg-quinary text-primary hover:bg-quaternary',
+  // On the page: the same quiet grey circle as the artwork actions (frosted glass in Glassy mode).
+  default: 'bc-glass-btn bg-quinary text-primary hover:bg-quaternary',
   // Over hero artwork: a smoky frosted-glass circle with a specular rim so it stays clear on pure white or pure black backdrops.
   overlay:
     'bg-(--glass-overlay-bg,rgba(38,38,42,0.52)) [color:var(--hero-artist-icon,var(--artist-icon,#ffffff))] [backdrop-filter:blur(22px)_saturate(180%)] shadow-[0_4px_16px_rgba(0,0,0,0.28),inset_0_0_0_1px_var(--glass-overlay-ring,rgba(255,255,255,0.26)),inset_0_1px_0_var(--glass-overlay-highlight,rgba(255,255,255,0.34))] hover:bg-(--glass-overlay-hover,rgba(54,54,60,0.68))',

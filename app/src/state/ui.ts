@@ -77,9 +77,15 @@ function readInitialFsPanel(): FullScreenPanel {
   return desktop?.platform === 'win32' ? 'lyrics' : null;
 }
 
+function applyUiStyle(style: FullScreenTheme) {
+  document.documentElement.dataset.uiStyle = style;
+}
+
 function readInitialFsTheme(): FullScreenTheme {
   const saved = localStorage.getItem(FS_THEME_KEY);
-  return saved === 'glassy' ? 'glassy' : 'simple';
+  const style: FullScreenTheme = saved === 'glassy' ? 'glassy' : 'simple';
+  applyUiStyle(style);
+  return style;
 }
 const darkMedia = window.matchMedia('(prefers-color-scheme: dark)');
 const isWinDesktop = desktop?.platform === 'win32';
@@ -212,6 +218,7 @@ export const useUi = create<UiState>()((set) => ({
   fullScreenTheme: readInitialFsTheme(),
   setFullScreenTheme: (fullScreenTheme) => {
     localStorage.setItem(FS_THEME_KEY, fullScreenTheme);
+    applyUiStyle(fullScreenTheme);
     set({ fullScreenTheme });
   },
   fullScreenPanel: readInitialFsPanel(),

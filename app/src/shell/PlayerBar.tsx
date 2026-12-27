@@ -238,19 +238,29 @@ export function PlayerBar() {
     };
   }, [fullScreenPhase]);
 
+  const glassy = useUi((s) => s.fullScreenTheme === 'glassy');
+
   if (isWinChrome) {
-    const winToggle =
-      'grid size-7 place-items-center rounded-[6px] text-secondary transition-colors hover:bg-quinary hover:text-primary aria-pressed:text-key disabled:opacity-40';
-    const winTransport =
-      'grid size-7 place-items-center rounded-[6px] text-primary transition-colors hover:bg-quinary disabled:opacity-40';
-    const winAction =
-      'grid size-7 place-items-center rounded-[6px] text-secondary transition-colors hover:bg-quinary hover:text-primary aria-pressed:bg-quinary aria-pressed:text-key';
-    const winCtrlBtn =
-      'inline-grid h-full w-11 place-items-center text-secondary transition-colors duration-150 hover:bg-quinary hover:text-primary';
+    const winToggle = glassy
+      ? 'grid size-7 place-items-center rounded-[8px] text-secondary transition-[background-color,color,box-shadow] duration-150 hover:bg-white/14 hover:text-primary aria-pressed:bg-white/18 aria-pressed:text-key aria-pressed:shadow-[inset_0_0.5px_0_rgba(255,255,255,0.34)] disabled:opacity-40'
+      : 'grid size-7 place-items-center rounded-[6px] text-secondary transition-colors hover:bg-quinary hover:text-primary aria-pressed:text-key disabled:opacity-40';
+    const winTransport = glassy
+      ? 'grid size-7 place-items-center rounded-[8px] text-primary transition-colors hover:bg-white/14 disabled:opacity-40'
+      : 'grid size-7 place-items-center rounded-[6px] text-primary transition-colors hover:bg-quinary disabled:opacity-40';
+    const winAction = glassy
+      ? 'grid size-7 place-items-center rounded-[8px] text-secondary transition-[background-color,color,box-shadow] duration-150 hover:bg-white/14 hover:text-primary aria-pressed:bg-white/20 aria-pressed:text-key aria-pressed:shadow-[inset_0_0.5px_0_rgba(255,255,255,0.36)]'
+      : 'grid size-7 place-items-center rounded-[6px] text-secondary transition-colors hover:bg-quinary hover:text-primary aria-pressed:bg-quinary aria-pressed:text-key';
+    const winCtrlBtn = glassy
+      ? 'inline-grid h-full w-11 place-items-center text-secondary transition-colors duration-150 hover:bg-white/14 hover:text-primary'
+      : 'inline-grid h-full w-11 place-items-center text-secondary transition-colors duration-150 hover:bg-quinary hover:text-primary';
 
     return (
       <header
-        className="fixed inset-x-0 top-0 z-(--z-web-chrome) flex h-(--win-topbar-height,52px) items-center bg-[var(--win-chrome-bg,var(--pageBG))] select-none"
+        className={
+          glassy
+            ? 'fixed inset-x-0 top-0 z-(--z-web-chrome) flex h-(--win-topbar-height,52px) items-center border-b border-white/14 bg-[color-mix(in_srgb,var(--win-chrome-bg,var(--pageBG))_44%,transparent)] shadow-[inset_0_-1px_0_rgba(255,255,255,0.08)] [backdrop-filter:blur(28px)_saturate(185%)] select-none'
+            : 'fixed inset-x-0 top-0 z-(--z-web-chrome) flex h-(--win-topbar-height,52px) items-center bg-[var(--win-chrome-bg,var(--pageBG))] select-none'
+        }
         style={DRAG}
         role="region"
         aria-label="Player"
@@ -311,11 +321,15 @@ export function PlayerBar() {
 
         {/* Centered Windows 11 LCD Now Playing Pill */}
         <div className="flex min-w-0 flex-1 justify-center px-2">
-          <div data-player-pill className="relative h-[42px] w-[min(520px,100%)] rounded-[7px]" style={NO_DRAG}>
+          <div data-player-pill className={`relative h-[42px] w-[min(520px,100%)] ${glassy ? 'rounded-[11px]' : 'rounded-[7px]'}`} style={NO_DRAG}>
             <div
               data-pill-catching={catching || undefined}
               onAnimationEnd={() => setCatching(false)}
-              className={`group/pill relative size-full rounded-[7px] border border-[var(--win-stroke,rgba(255,255,255,0.1))] bg-[var(--win-lcd-bg,rgba(255,255,255,0.055))] py-0.5 pr-2.5 pl-1.5 transition-colors hover:bg-white/[0.08] ${
+              className={`group/pill relative size-full py-0.5 pr-2.5 pl-1.5 transition-colors ${
+                glassy
+                  ? 'liquid-glass rounded-[11px] hover:bg-white/16'
+                  : 'rounded-[7px] border border-[var(--win-stroke,rgba(255,255,255,0.1))] bg-[var(--win-lcd-bg,rgba(255,255,255,0.055))] hover:bg-white/[0.08]'
+              } ${
                 hidden ? 'pointer-events-none invisible' : 'pointer-events-auto visible'
               } ${hasTrack ? 'cursor-pointer' : ''}`}
               style={{
