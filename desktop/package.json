@@ -2,7 +2,7 @@
   "name": "@bitchord/desktop",
   "productName": "BitChord",
   "private": true,
-  "version": "1.14.1",
+  "version": "1.14.2",
   "description": "BitChord for Windows, macOS and Linux",
   "author": "Kushagra Singh",
   "homepage": "https://bitchord.in",

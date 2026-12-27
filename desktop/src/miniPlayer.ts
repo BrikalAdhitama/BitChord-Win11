@@ -1,11 +1,46 @@
 import { app, BrowserWindow, ipcMain, screen, type Rectangle } from 'electron';
 import { join } from 'node:path';
 import { FileStorage } from './storage';
-import { isQuitting, settingsNow } from './tray';
+import { isQuitting, isTrayPopupVisible, settingsNow } from './tray';
 
 export const MINI_WINDOW_WIDTH = 424;
 export const MINI_WINDOW_HEIGHT = 172;
 const EDGE_MARGIN = 14;
+const TOPMOST_KEEPALIVE_MS = 1500;
+const TOPMOST_FOLLOWUP_MS = 60;
+
+export interface TopMostWindowLike {
+  isDestroyed(): boolean;
+  setAlwaysOnTop(
+    flag: boolean,
+    level?: 'normal' | 'floating' | 'screen-saver',
+    relativeLevel?: number,
+  ): void;
+  moveTop(): void;
+}
+
+/**
+ * Applies the strongest non-intrusive always-on-top Z-order level so the
+ * floating Mini Player stays above both BitChord itself (including full-screen)
+ * and other Windows desktop apps without stealing keyboard focus.
+ */
+export function applyMiniTopMost(
+  target: TopMostWindowLike | null | undefined,
+  alwaysOnTop: boolean,
+  platform: NodeJS.Platform = process.platform,
+): void {
+  if (!target || target.isDestroyed()) return;
+  if (alwaysOnTop) {
+    if (platform === 'win32') {
+      target.setAlwaysOnTop(true, 'screen-saver', 1);
+    } else {
+      target.setAlwaysOnTop(true, 'floating');
+    }
+    target.moveTop();
+  } else {
+    target.setAlwaysOnTop(false, 'normal');
+  }
+}
 
 export interface MiniPlayerTheme {
   bg: string;
@@ -185,6 +220,7 @@ export interface MiniPlayerController {
   toggle(): boolean;
   updateState(raw: unknown): void;
   setAlwaysOnTop(on: boolean): void;
+  raiseIfPinned(): void;
   handleMainMinimized(): void;
   handleMainRestored(): void;
   dispose(): void;
@@ -199,6 +235,8 @@ export function createMiniPlayerController(options: {
   let ready = false;
   let openedByMinimize = false;
   let saveTimer: ReturnType<typeof setTimeout> | null = null;
+  let delayedRaiseTimer: ReturnType<typeof setTimeout> | null = null;
+  let keepOnTopTimer: ReturnType<typeof setInterval> | null = null;
   let savedPos: { x: number; y: number } | null = null;
   let posStore: FileStorage | null = null;
   let state: MiniPlayerState = {
@@ -222,6 +260,49 @@ export function createMiniPlayerController(options: {
     .catch(() => {});
 
   const isOpen = () => Boolean(win && !win.isDestroyed() && win.isVisible());
+
+  const clearRaiseTimers = () => {
+    if (delayedRaiseTimer) {
+      clearTimeout(delayedRaiseTimer);
+      delayedRaiseTimer = null;
+    }
+    if (keepOnTopTimer) {
+      clearInterval(keepOnTopTimer);
+      keepOnTopTimer = null;
+    }
+  };
+
+  const scheduleDelayedRaise = () => {
+    if (delayedRaiseTimer) clearTimeout(delayedRaiseTimer);
+    delayedRaiseTimer = setTimeout(() => {
+      delayedRaiseTimer = null;
+      if (!isOpen() || !state.alwaysOnTop || isTrayPopupVisible()) return;
+      applyMiniTopMost(win, true);
+    }, TOPMOST_FOLLOWUP_MS);
+  };
+
+  const syncKeepOnTopWatchdog = () => {
+    if (process.platform !== 'win32' || !isOpen() || !state.alwaysOnTop) {
+      clearRaiseTimers();
+      return;
+    }
+    if (!keepOnTopTimer) {
+      keepOnTopTimer = setInterval(() => {
+        if (!isOpen() || !state.alwaysOnTop) {
+          clearRaiseTimers();
+          return;
+        }
+        if (win?.isFocused() || isTrayPopupVisible()) return;
+        applyMiniTopMost(win, true);
+      }, TOPMOST_KEEPALIVE_MS);
+    }
+  };
+
+  const raiseIfPinned = () => {
+    if (!isOpen() || !state.alwaysOnTop || isTrayPopupVisible()) return;
+    applyMiniTopMost(win, true);
+    scheduleDelayedRaise();
+  };
 
   const broadcastVisibility = () => {
     const main = options.getMainWindow();
@@ -284,10 +365,10 @@ export function createMiniPlayerController(options: {
         nodeIntegration: false,
       },
     });
-    if (state.alwaysOnTop) {
-      mini.setAlwaysOnTop(true, 'floating');
+    if (process.platform !== 'win32') {
+      mini.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
     }
-    mini.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+    applyMiniTopMost(mini, state.alwaysOnTop);
 
     ready = false;
     mini.webContents.on('did-finish-load', () => {
@@ -295,8 +376,21 @@ export function createMiniPlayerController(options: {
       pushState();
     });
     mini.on('moved', persistPosition);
-    mini.on('show', broadcastVisibility);
-    mini.on('hide', broadcastVisibility);
+    mini.on('show', () => {
+      if (state.alwaysOnTop) {
+        applyMiniTopMost(mini, true);
+        scheduleDelayedRaise();
+      }
+      syncKeepOnTopWatchdog();
+      broadcastVisibility();
+    });
+    mini.on('hide', () => {
+      syncKeepOnTopWatchdog();
+      broadcastVisibility();
+    });
+    mini.on('blur', () => {
+      raiseIfPinned();
+    });
     mini.on('close', (event) => {
       if (isQuitting()) return;
       event.preventDefault();
@@ -304,6 +398,7 @@ export function createMiniPlayerController(options: {
       mini.hide();
     });
     mini.on('closed', () => {
+      clearRaiseTimers();
       win = null;
       ready = false;
       openedByMinimize = false;
@@ -351,6 +446,7 @@ export function createMiniPlayerController(options: {
 
   const open = () => {
     const mini = ensureWindow();
+    state = { ...state, alwaysOnTop: settingsNow().miniPlayerAlwaysOnTop ?? state.alwaysOnTop };
     const pos = clampMiniPlayerBounds(
       savedPos ?? { x: mini.getBounds().x, y: mini.getBounds().y },
       { width: MINI_WINDOW_WIDTH, height: MINI_WINDOW_HEIGHT },
@@ -358,17 +454,19 @@ export function createMiniPlayerController(options: {
       screen.getPrimaryDisplay(),
     );
     mini.setPosition(pos.x, pos.y);
-    if (mini.isVisible()) {
-      mini.showInactive();
-    } else {
-      mini.showInactive();
+    mini.showInactive();
+    applyMiniTopMost(mini, state.alwaysOnTop);
+    if (state.alwaysOnTop) {
+      scheduleDelayedRaise();
     }
+    syncKeepOnTopWatchdog();
     pushState();
     broadcastVisibility();
   };
 
   const close = () => {
     openedByMinimize = false;
+    clearRaiseTimers();
     if (win && !win.isDestroyed() && win.isVisible()) {
       win.hide();
     }
@@ -392,9 +490,11 @@ export function createMiniPlayerController(options: {
 
   const setAlwaysOnTop = (on: boolean) => {
     state = { ...state, alwaysOnTop: !!on };
-    if (win && !win.isDestroyed()) {
-      win.setAlwaysOnTop(state.alwaysOnTop, state.alwaysOnTop ? 'floating' : 'normal');
+    applyMiniTopMost(win, state.alwaysOnTop);
+    if (state.alwaysOnTop && isOpen()) {
+      scheduleDelayedRaise();
     }
+    syncKeepOnTopWatchdog();
     pushState();
     broadcastVisibility();
   };
@@ -411,11 +511,14 @@ export function createMiniPlayerController(options: {
     if (openedByMinimize && isOpen()) {
       openedByMinimize = false;
       close();
+      return;
     }
+    raiseIfPinned();
   };
 
   const dispose = () => {
     if (saveTimer) clearTimeout(saveTimer);
+    clearRaiseTimers();
     posStore?.flush();
     ipcMain.removeHandler('bitchord-mini-win:get-state');
     ipcMain.removeListener('bitchord-mini-win:action', onAction);
@@ -435,6 +538,7 @@ export function createMiniPlayerController(options: {
     toggle,
     updateState,
     setAlwaysOnTop,
+    raiseIfPinned,
     handleMainMinimized,
     handleMainRestored,
     dispose,
