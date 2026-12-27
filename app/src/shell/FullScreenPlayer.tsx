@@ -320,13 +320,15 @@ function FullScreenVolumeBar() {
   );
 }
 
-/** Signature frosted bottom dock under the album cover: Lyrics · [Controls|Listen Together] · Up Next. */
+/** Signature bottom dock under the album cover: Lyrics · [Controls|Listen Together] · Up Next. */
 function BottomDock({
   panel,
   onSelectPanel,
+  glassy = false,
 }: {
   panel: FullScreenPanel;
   onSelectPanel: (target: 'lyrics' | 'queue' | 'main') => void;
+  glassy?: boolean;
 }) {
   const navigate = useNavigate();
   const setFullScreen = useUi((s) => s.setFullScreen);
@@ -357,10 +359,16 @@ function BottomDock({
         ? `${accountFirst}’s PC`
         : 'BitChord Desktop';
 
-  const circleBtn =
-    'grid size-[38px] place-items-center rounded-full text-[#ffffffbf] transition-[background-color,color,scale] duration-150 hover:bg-[#ffffff1c] hover:text-white active:scale-92 aria-pressed:bg-[#ffffff33] aria-pressed:text-white aria-pressed:shadow-[inset_0_0_0_0.5px_#ffffff29]';
-  const segBtn =
-    'grid h-[42px] w-[62px] place-items-center text-[#ffffffcc] transition-[background-color,color] duration-150 hover:bg-[#ffffff17] hover:text-white aria-pressed:bg-[#ffffff26] aria-pressed:text-white';
+  const circleBtn = glassy
+    ? 'liquid-glass relative grid size-[38px] place-items-center rounded-full text-[#ffffffd9] transition-[background-color,color,scale] duration-150 hover:bg-white/16 hover:text-white active:scale-92 aria-pressed:bg-white/24 aria-pressed:text-white'
+    : 'grid size-[38px] place-items-center rounded-full text-[#ffffffbf] transition-[background-color,color,scale] duration-150 hover:bg-[#ffffff1c] hover:text-white active:scale-92 aria-pressed:bg-[#ffffff33] aria-pressed:text-white aria-pressed:shadow-[inset_0_0_0_0.5px_#ffffff29]';
+  const capsuleClass = glassy
+    ? 'liquid-glass relative flex h-[42px] items-center overflow-hidden rounded-pill transition-all duration-200'
+    : 'flex h-[42px] items-center overflow-hidden rounded-pill bg-[#ffffff1f] shadow-[inset_0_0_0_0.5px_#ffffff17] transition-all duration-200';
+  const segDivider = glassy ? 'h-5 w-px bg-white/20' : 'h-full w-px bg-[#ffffff2e]';
+  const segBtn = glassy
+    ? 'relative z-1 grid h-[42px] w-[62px] place-items-center text-[#ffffffd9] transition-[background-color,color] duration-150 hover:bg-white/14 hover:text-white aria-pressed:bg-white/22 aria-pressed:text-white'
+    : 'grid h-[42px] w-[62px] place-items-center text-[#ffffffcc] transition-[background-color,color] duration-150 hover:bg-[#ffffff17] hover:text-white aria-pressed:bg-[#ffffff26] aria-pressed:text-white';
 
   return (
     <div className="mt-3.5 flex w-full max-w-[360px] flex-col items-center select-none">
@@ -368,13 +376,13 @@ function BottomDock({
         <button className={circleBtn} aria-label="Lyrics" aria-pressed={isLyrics} onClick={() => onSelectPanel('lyrics')}>
           {isLyrics ? <LyricsActiveIcon size={20} /> : <LyricsIcon size={20} />}
         </button>
-        <div className="flex h-[42px] items-center overflow-hidden rounded-pill bg-[#ffffff1f] shadow-[inset_0_0_0_0.5px_#ffffff17] transition-all duration-200">
+        <div className={capsuleClass}>
           {isQueue ? (
             <>
               <button className={segBtn} aria-label="Shuffle" aria-pressed={shuffle} onClick={toggleShuffle}>
                 <ShuffleIcon size={22} />
               </button>
-              <span className="h-full w-px bg-[#ffffff2e]" aria-hidden="true" />
+              <span className={segDivider} aria-hidden="true" />
               <button
                 className={segBtn}
                 aria-label={repeat === 'one' ? 'Repeat one' : repeat === 'all' ? 'Repeat all' : 'Repeat'}
@@ -383,7 +391,7 @@ function BottomDock({
               >
                 {repeat === 'one' ? <RepeatOneIcon size={22} /> : <RepeatIcon size={22} />}
               </button>
-              <span className="h-full w-px bg-[#ffffff2e]" aria-hidden="true" />
+              <span className={segDivider} aria-hidden="true" />
               <button className={segBtn} aria-label="AutoPlay" aria-pressed={autoplay} onClick={() => setAutoplay(!autoplay)}>
                 <InfinityIcon size={18} strokeWidth={2.3} />
               </button>
@@ -399,7 +407,7 @@ function BottomDock({
               >
                 <SlidersHorizontal size={18} strokeWidth={2.1} />
               </button>
-              <span className="h-full w-px bg-[#ffffff2e]" aria-hidden="true" />
+              <span className={segDivider} aria-hidden="true" />
               <button
                 className={segBtn}
                 aria-label="Listen Together"
@@ -1031,7 +1039,7 @@ export function FullScreenPlayer() {
             paused={isClosing}
             variant={fullScreenTheme}
           />
-          {nowPlaying.artworkUrl && !theater && (
+          {nowPlaying.artworkUrl && !theater && !glassy && (
             <div className="pointer-events-none absolute inset-0 -z-1 overflow-hidden" aria-hidden="true">
               <img
                 key={`blur-${nowPlaying.artworkUrl}`}
@@ -1077,7 +1085,11 @@ export function FullScreenPlayer() {
             {showWindowFullScreen && (
               <button
                 data-fs-corner
-                className={`${chromeButton} bg-white/10 text-white/80 hover:bg-white/20 hover:text-white`}
+                className={
+                  glassy
+                    ? 'liquid-glass relative grid size-8 place-items-center rounded-full text-white/85 transition-[background-color,color] duration-150 hover:bg-white/18 hover:text-white'
+                    : `${chromeButton} bg-white/10 text-white/80 hover:bg-white/20 hover:text-white`
+                }
                 title={windowFullScreen ? 'Exit full screen (F11)' : 'Full screen (F11)'}
                 aria-label={windowFullScreen ? 'Exit full screen' : 'Enter full screen'}
                 onClick={toggleWindowFullScreen}
@@ -1118,7 +1130,7 @@ export function FullScreenPlayer() {
                   <Transport />
                 </div>
                 <div className="mt-1 flex justify-center">
-                  <BottomDock panel={panel} onSelectPanel={selectWinPanel} />
+                  <BottomDock panel={panel} onSelectPanel={selectWinPanel} glassy={glassy} />
                 </div>
               </section>
             </div>
@@ -1218,7 +1230,7 @@ export function FullScreenPlayer() {
                 </div>
                 <div data-fs-controls className="w-full flex flex-col items-center will-change-[transform,opacity]">
                   {!video && <FullScreenSpectrum active={settled && !isClosing && !theater} />}
-                  <BottomDock panel={panel} onSelectPanel={selectWinPanel} />
+                  <BottomDock panel={panel} onSelectPanel={selectWinPanel} glassy={glassy} />
                 </div>
               </section>
 
@@ -1278,13 +1290,21 @@ export function FullScreenPlayer() {
                       </div>
                       <FavoriteButton
                         videoId={nowPlaying.videoId}
-                        className="grid size-[34px] flex-none place-items-center rounded-full bg-[#ffffff29] text-white transition-colors hover:bg-[#ffffff3d]"
+                        className={
+                          glassy
+                            ? 'liquid-glass relative grid size-[34px] flex-none place-items-center rounded-full text-white transition-colors hover:bg-white/18'
+                            : 'grid size-[34px] flex-none place-items-center rounded-full bg-[#ffffff29] text-white transition-colors hover:bg-[#ffffff3d]'
+                        }
                         size={18}
                       />
                       {track && (
                         <TrackMenu
                           track={track}
-                          className="grid size-[34px] flex-none place-items-center rounded-full bg-[#ffffff29] text-white transition-colors hover:bg-[#ffffff3d]"
+                          className={
+                            glassy
+                              ? 'liquid-glass relative grid size-[34px] flex-none place-items-center rounded-full text-white transition-colors hover:bg-white/18'
+                              : 'grid size-[34px] flex-none place-items-center rounded-full bg-[#ffffff29] text-white transition-colors hover:bg-[#ffffff3d]'
+                          }
                           placement="above-end"
                           variant="now-playing"
                         />
