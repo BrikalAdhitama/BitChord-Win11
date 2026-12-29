@@ -698,6 +698,21 @@
     background-color: rgba(255, 255, 255, 0.28);
   }
 
+  :root[data-win-chrome='true'][data-theme='light'] #scrollable-page,
+  :root[data-win-chrome='true'][data-theme='light'] [data-win-sidebar-scroll] {
+    scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+  }
+
+  :root[data-win-chrome='true'][data-theme='light'] #scrollable-page::-webkit-scrollbar-thumb,
+  :root[data-win-chrome='true'][data-theme='light'] [data-win-sidebar-scroll]::-webkit-scrollbar-thumb {
+    background-color: rgba(0, 0, 0, 0.18);
+  }
+
+  :root[data-win-chrome='true'][data-theme='light'] #scrollable-page::-webkit-scrollbar-thumb:hover,
+  :root[data-win-chrome='true'][data-theme='light'] [data-win-sidebar-scroll]::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(0, 0, 0, 0.32);
+  }
+
   html,
   body {
     margin: 0;

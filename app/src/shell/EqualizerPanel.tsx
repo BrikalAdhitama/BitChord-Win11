@@ -1,7 +1,8 @@
 import { RotateCcw, SlidersVertical, X } from 'lucide-react';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  clampEqDb,
   computeEqCurve,
   EQ_BANDS,
   EQ_LABELS,
@@ -40,7 +41,7 @@ function EqCurveSvg({ gains, preampDb, enabled }: { gains: readonly number[]; pr
   }, [gains, preampDb, enabled]);
 
   return (
-    <div className="bc-glass-card relative overflow-hidden rounded-[8px] border border-white/[0.07] bg-black/20 px-2 py-1.5">
+    <div className="bc-glass-card relative overflow-hidden rounded-[8px] border border-[var(--win-stroke,var(--labelDivider))] bg-quinary px-2 py-1.5">
       <svg viewBox="0 0 520 88" className="h-[78px] w-full" aria-hidden="true">
         <defs>
           <linearGradient id="bc-eq-fill" x1="0" y1="0" x2="0" y2="1">
@@ -72,7 +73,7 @@ function EqCurveSvg({ gains, preampDb, enabled }: { gains: readonly number[]; pr
   );
 }
 
-/** Vertical band fader supporting drag, keyboard, and double-click to snap to 0 dB. */
+/** Vertical band fader supporting drag, mouse wheel, keyboard, and double-click to snap to 0 dB. */
 function BandFader({
   label,
   value,
@@ -89,6 +90,26 @@ function BandFader({
   onReset: () => void;
 }) {
   const pct = ((value - EQ_MIN_DB) / (EQ_MAX_DB - EQ_MIN_DB)) * 100;
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const latestRef = useRef({ value, disabled, onChange });
+  latestRef.current = { value, disabled, onChange };
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      const cur = latestRef.current;
+      if (cur.disabled || e.deltaY === 0) return;
+      const step = e.deltaY < 0 ? 0.5 : -0.5;
+      const next = clampEqDb(cur.value + step);
+      if (next === cur.value) return;
+      e.preventDefault();
+      cur.onChange(next);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
+
   return (
     <div className="flex flex-col items-center gap-1.5 select-none">
       <span
@@ -99,21 +120,22 @@ function BandFader({
         {formatDb(value)}
       </span>
       <div
+        ref={wrapRef}
         className="relative flex h-[126px] w-7 items-center justify-center"
-        title="Double-click to reset to 0 dB"
+        title="Drag, scroll, or double-click to reset to 0 dB"
         onDoubleClick={() => {
           if (!disabled) onReset();
         }}
       >
-        {/* Matte vertical rail */}
-        <div className="pointer-events-none relative h-[116px] w-[4px] overflow-hidden rounded-full bg-white/12">
+        {/* Theme-aware vertical rail */}
+        <div className="pointer-events-none relative h-[116px] w-[4px] overflow-hidden rounded-full bg-quaternary">
           <div
             className="absolute inset-x-0 bottom-0 rounded-full bg-key transition-[opacity] duration-150"
             style={{ height: `${pct}%`, opacity: disabled ? 0.3 : highlight ? 0.85 : 0.95 }}
           />
         </div>
         {/* Zero-line tick */}
-        <span className="pointer-events-none absolute top-1/2 left-1/2 h-px w-3 -translate-x-1/2 -translate-y-1/2 bg-white/25" />
+        <span className="pointer-events-none absolute top-1/2 left-1/2 h-px w-3 -translate-x-1/2 -translate-y-1/2 bg-tertiary/45" />
         {/* Native range rotated vertically for buttery pointer & keyboard drag */}
         <input
           type="range"
@@ -153,13 +175,13 @@ export function EqualizerPanel({ compact = false }: { compact?: boolean }) {
       {/* Header: Enable switch + Reset */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <span className="grid size-7 place-items-center rounded-[7px] bg-white/[0.07] text-key" aria-hidden="true">
+          <span className="grid size-7 place-items-center rounded-[7px] bg-quinary text-key" aria-hidden="true">
             <SlidersVertical size={15} />
           </span>
           <div className="flex flex-col">
             <span className="type-body-emphasized text-primary">10-Band Equalizer</span>
             <span className="type-footnote text-secondary">
-              {enabled ? 'Active on Web Audio output · Double-click a slider to reset' : 'Bypassed — switch on or pick a preset'}
+              {enabled ? 'Active on Web Audio output · Scroll or double-click a slider' : 'Bypassed — switch on or pick a preset'}
             </span>
           </div>
         </div>
@@ -180,7 +202,7 @@ export function EqualizerPanel({ compact = false }: { compact?: boolean }) {
             aria-label="Enable 10-Band Equalizer"
             onClick={() => setEnabled(!enabled)}
             className={`relative h-[24px] w-[42px] rounded-pill transition-colors duration-150 ${
-              enabled ? 'bg-key' : 'bg-white/18'
+              enabled ? 'bg-key' : 'bg-quaternary'
             }`}
           >
             <span
@@ -232,7 +254,7 @@ export function EqualizerPanel({ compact = false }: { compact?: boolean }) {
           onChange={setPreamp}
           onReset={() => setPreamp(0)}
         />
-        <span className="h-[116px] w-px bg-white/10" aria-hidden="true" />
+        <span className="h-[116px] w-px bg-divider" aria-hidden="true" />
         {EQ_BANDS.map((freq, idx) => (
           <BandFader
             key={freq}
