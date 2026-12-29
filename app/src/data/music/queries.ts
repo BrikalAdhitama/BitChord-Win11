@@ -336,6 +336,40 @@ export function applyRemoteLike(videoId: string, liked: boolean) {
   refreshLikedLists();
 }
 
+/** Reads the cached like status for [videoId] without triggering a network request. */
+export function cachedLikeStatus(videoId: string): LikeStatus | undefined {
+  return queryClient.getQueryData<LikeStatus>(likeKey(videoId));
+}
+
+/** Ensures the like status for [videoId] is fetched when signed in (used by the Floating Mini Player). */
+export async function ensureLikeStatus(videoId: string): Promise<LikeStatus | undefined> {
+  if (!ytAuthSnapshot().signedIn || !videoId) return undefined;
+  return queryClient
+    .ensureQueryData({
+      queryKey: likeKey(videoId),
+      queryFn: () => fetchLikeStatus(videoId),
+      staleTime: 5 * 60_000,
+    })
+    .catch(() => undefined);
+}
+
+/** Optimistically toggles like status from non-React surfaces like the Floating Mini Player. */
+export async function toggleTrackLikedImperative(videoId: string): Promise<void> {
+  if (!ytAuthSnapshot().signedIn || !videoId) return;
+  const previous = queryClient.getQueryData<LikeStatus>(likeKey(videoId));
+  const nextLiked = previous !== 'LIKE';
+  queryClient.setQueryData<LikeStatus>(likeKey(videoId), nextLiked ? 'LIKE' : 'INDIFFERENT');
+  announceLike(videoId, nextLiked);
+  try {
+    await setTrackLiked(videoId, nextLiked);
+  } catch {
+    queryClient.setQueryData(likeKey(videoId), previous);
+    announceLike(videoId, previous === 'LIKE');
+  } finally {
+    refreshLikedLists();
+  }
+}
+
 /** Like or unlike, shown at once and put back if YouTube refuses. */
 export function useSetLiked() {
   return useMutation({

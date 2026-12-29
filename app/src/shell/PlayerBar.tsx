@@ -366,13 +366,19 @@ export function PlayerBar() {
           {track && <TrackMenu track={track} className={winAction} placement="below-end" variant="now-playing" />}
           <DevicesButton className={winAction} placement="below-end" />
           <button
-            className={winAction}
+            className={`relative ${winAction}`}
             aria-label="10-Band Equalizer"
             title={eqEnabled ? '10-Band Equalizer (On)' : '10-Band Equalizer'}
             aria-pressed={eqEnabled || eqOpen}
             onClick={() => setEqOpen((v) => !v)}
           >
             <SlidersVertical size={16} />
+            {eqEnabled && (
+              <span
+                className="pointer-events-none absolute top-1 right-1 size-1.5 rounded-full bg-key shadow-[0_0_6px_rgba(var(--keyColor-rgb),0.75)]"
+                aria-hidden="true"
+              />
+            )}
           </button>
           <button
             className={winAction}

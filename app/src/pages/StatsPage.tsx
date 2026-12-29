@@ -387,7 +387,7 @@ export default function StatsPage() {
                         <div className="min-w-0 flex-1">
                           <p className="truncate type-body-emphasized text-primary">{song.title}</p>
                           <p className="truncate type-footnote text-secondary">{song.artist}</p>
-                          <div className="mt-1 h-[3px] w-full overflow-hidden rounded-full bg-white/8">
+                          <div className="mt-1 h-[3px] w-full overflow-hidden rounded-full bg-quinary">
                             <div
                               className="h-full rounded-full bg-key"
                               style={{ width: `${Math.max(8, (song.plays / maxSongPlays) * 100)}%` }}
@@ -434,7 +434,7 @@ export default function StatsPage() {
                             {formatDurationHuman(artist.totalSec)} · {artist.plays}×
                           </span>
                         </div>
-                        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/8">
+                        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-quinary">
                           <div
                             className="h-full rounded-full bg-key transition-all duration-300"
                             style={{ width: `${Math.max(6, (artist.totalSec / maxArtistSec) * 100)}%` }}
@@ -466,7 +466,7 @@ export default function StatsPage() {
                       >
                         <div
                           className={`w-full rounded-t-[3px] transition-all ${
-                            isPeak ? 'bg-key' : mins > 0 ? 'bg-key/55 group-hover:bg-key/85' : 'bg-white/10'
+                            isPeak ? 'bg-key' : mins > 0 ? 'bg-key/55 group-hover:bg-key/85' : 'bg-quaternary'
                           }`}
                           style={{ height: `${pct}%` }}
                         />
@@ -499,7 +499,7 @@ export default function StatsPage() {
                       >
                         <div
                           className={`w-full rounded-t-[4px] transition-all ${
-                            day.minutes > 0 ? 'bg-key/70 group-hover:bg-key' : 'bg-white/10'
+                            day.minutes > 0 ? 'bg-key/70 group-hover:bg-key' : 'bg-quaternary'
                           }`}
                           style={{ height: `${pct}%` }}
                         />

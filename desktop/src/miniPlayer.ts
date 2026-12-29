@@ -63,6 +63,9 @@ export interface MiniPlayerState {
   title: string | null;
   artist: string | null;
   artworkUrl: string | null;
+  explicit: boolean;
+  canLike: boolean;
+  liked: boolean;
   positionSec: number;
   durationSec: number;
   volume: number;
@@ -77,7 +80,8 @@ export type MiniPlayerAction =
   | { type: 'next' }
   | { type: 'seek'; sec: number }
   | { type: 'setVolume'; volume: number }
-  | { type: 'toggleMute' };
+  | { type: 'toggleMute' }
+  | { type: 'toggleLike' };
 
 export interface DisplayWorkArea {
   workArea: Rectangle;
@@ -104,6 +108,9 @@ export const DEFAULT_MINI_STATE: MiniPlayerState = {
   title: null,
   artist: null,
   artworkUrl: null,
+  explicit: false,
+  canLike: false,
+  liked: false,
   positionSec: 0,
   durationSec: 0,
   volume: 1,
@@ -153,6 +160,9 @@ export function normalizeMiniPlayerState(raw: unknown, prev: MiniPlayerState = D
     title: 'title' in s ? cleanString(s.title, null) : prev.title,
     artist: 'artist' in s ? cleanString(s.artist, null) : prev.artist,
     artworkUrl: 'artworkUrl' in s ? cleanString(s.artworkUrl, null) : prev.artworkUrl,
+    explicit: typeof s.explicit === 'boolean' ? s.explicit : prev.explicit,
+    canLike: typeof s.canLike === 'boolean' ? s.canLike : prev.canLike,
+    liked: typeof s.liked === 'boolean' ? s.liked : prev.liked,
     positionSec,
     durationSec,
     volume: clampNumber(s.volume, 0, 1, prev.volume),
@@ -170,6 +180,7 @@ export function normalizeMiniPlayerAction(raw: unknown): MiniPlayerAction | null
     case 'previous':
     case 'next':
     case 'toggleMute':
+    case 'toggleLike':
       return { type: a.type };
     case 'seek':
       if (typeof a.sec !== 'number' || !Number.isFinite(a.sec) || a.sec < 0) return null;

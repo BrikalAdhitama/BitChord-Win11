@@ -247,6 +247,13 @@
         flex: 1;
       }
 
+      .title-row {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        min-width: 0;
+      }
+
       .title {
         font-size: 13.5px;
         font-weight: 600;
@@ -255,6 +262,57 @@
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+        min-width: 0;
+      }
+
+      .explicit-badge {
+        display: none;
+        flex: none;
+        width: 14px;
+        height: 14px;
+        border-radius: 3px;
+        background: var(--mini-text-secondary);
+        color: var(--mini-bg);
+        font-size: 9px;
+        font-weight: 800;
+        line-height: 14px;
+        text-align: center;
+      }
+
+      .explicit-badge.visible {
+        display: inline-block;
+      }
+
+      .like-btn {
+        display: none;
+        width: 26px;
+        height: 26px;
+        padding: 0;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--mini-text-secondary);
+        place-items: center;
+        cursor: pointer;
+        -webkit-app-region: no-drag;
+        transition: background-color 0.12s ease, color 0.12s ease, transform 0.1s ease;
+      }
+
+      .like-btn.visible {
+        display: grid;
+      }
+
+      .like-btn:hover {
+        background: var(--mini-hover);
+        color: var(--mini-text-primary);
+      }
+
+      .like-btn:active {
+        transform: scale(0.88);
+      }
+
+      .like-btn.liked {
+        color: var(--mini-accent);
       }
 
       .artist {
@@ -594,7 +652,10 @@
           <div class="center-col">
             <div class="meta-header">
               <div class="meta-text">
-                <div class="title" id="titleEl">Not Playing</div>
+                <div class="title-row">
+                  <div class="title" id="titleEl">Not Playing</div>
+                  <span class="explicit-badge" id="explicitBadge" title="Explicit" aria-label="Explicit">E</span>
+                </div>
                 <div class="artist" id="artistEl">Open BitChord to play music</div>
               </div>
               <div class="win-actions">
@@ -634,6 +695,11 @@
                 <button type="button" class="icon-btn" id="nextBtn" aria-label="Next" title="Next">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M16 5h2v14h-2V5zM5 18.5 14.5 12 5 5.5v13z" />
+                  </svg>
+                </button>
+                <button type="button" class="like-btn" id="likeBtn" aria-label="Favorite" aria-pressed="false" title="Favorite">
+                  <svg id="likeIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
                   </svg>
                 </button>
               </div>
@@ -689,6 +755,7 @@
       const artFallback = document.getElementById('artFallback');
       const eqBadge = document.getElementById('eqBadge');
       const titleEl = document.getElementById('titleEl');
+      const explicitBadge = document.getElementById('explicitBadge');
       const artistEl = document.getElementById('artistEl');
       const pinBtn = document.getElementById('pinBtn');
       const expandBtn = document.getElementById('expandBtn');
@@ -696,6 +763,8 @@
       const prevBtn = document.getElementById('prevBtn');
       const playBtn = document.getElementById('playBtn');
       const nextBtn = document.getElementById('nextBtn');
+      const likeBtn = document.getElementById('likeBtn');
+      const likeIcon = document.getElementById('likeIcon');
       const brandBtn = document.getElementById('brandBtn');
       const volCol = document.getElementById('volCol');
       const volHit = document.getElementById('volHit');
@@ -786,6 +855,7 @@
         applyTheme(next.theme);
 
         titleEl.textContent = next.hasTrack ? next.title || 'Unknown Track' : 'Not Playing';
+        explicitBadge.classList.toggle('visible', Boolean(next.hasTrack && next.explicit));
         artistEl.textContent = next.hasTrack ? next.artist || 'BitChord' : 'Open BitChord to play music';
 
         const url = next.hasTrack && next.artworkUrl ? next.artworkUrl : '';
@@ -814,6 +884,15 @@
         playBtn.innerHTML = next.loading ? ICON_SPIN : next.playing ? ICON_PAUSE : ICON_PLAY;
         playBtn.setAttribute('aria-label', next.playing ? 'Pause' : 'Play');
 
+        const showLike = Boolean(next.hasTrack && next.canLike);
+        const liked = Boolean(next.liked);
+        likeBtn.classList.toggle('visible', showLike);
+        likeBtn.classList.toggle('liked', liked);
+        likeBtn.setAttribute('aria-pressed', String(liked));
+        likeBtn.setAttribute('aria-label', liked ? 'Unfavorite' : 'Favorite');
+        likeBtn.title = liked ? 'Remove from Favorites' : 'Add to Favorites';
+        likeIcon.setAttribute('fill', liked ? 'currentColor' : 'none');
+
         const pinned = Boolean(next.alwaysOnTop);
         card.classList.toggle('unpinned', !pinned);
         pinBtn.classList.toggle('active', pinned);
@@ -828,6 +907,13 @@
       artImg.addEventListener('error', () => {
         artImg.classList.remove('visible');
         artFallback.style.display = '';
+        glassArtBg.classList.remove('visible');
+        glassArtBg.removeAttribute('src');
+      });
+
+      glassArtBg.addEventListener('error', () => {
+        glassArtBg.classList.remove('visible');
+        glassArtBg.removeAttribute('src');
       });
 
       artBtn.addEventListener('click', () => api.focusMain());
@@ -839,6 +925,7 @@
       prevBtn.addEventListener('click', () => api.sendAction({ type: 'previous' }));
       playBtn.addEventListener('click', () => api.sendAction({ type: 'togglePlay' }));
       nextBtn.addEventListener('click', () => api.sendAction({ type: 'next' }));
+      likeBtn.addEventListener('click', () => api.sendAction({ type: 'toggleLike' }));
       muteBtn.addEventListener('click', () => api.sendAction({ type: 'toggleMute' }));
 
       // Interactive seek drag
@@ -936,7 +1023,7 @@
       });
 
       setInterval(() => {
-        if (state && state.playing && !state.loading && !draggingSeek) renderProgress();
+        if (!document.hidden && state && state.playing && !state.loading && !draggingSeek) renderProgress();
       }, 250);
 
       api.onState(render);

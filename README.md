@@ -1,25 +1,24 @@
 <div align="center">
 
 <br/>
-<br/>
 
-<img src="Logo.png" alt="BitChord app icon" width="180" />
+<img src="Logo.png" alt="BitChord app icon" width="144" />
 
 # BitChord — Windows 11 Edition
 
-### Custom Matte Windows 11 Desktop YouTube Music Client by **[BrikalAdhitama](https://github.com/BrikalAdhitama)**
+### Custom Windows 11 Desktop YouTube Music Client by **[BrikalAdhitama](https://github.com/BrikalAdhitama)**
 
-Built on top of official **[TeamBitChord/BitChord-PC](https://github.com/TeamBitChord/BitChord-PC)** (`v1.12.0` base → **Win11 Edition `v1.14.1`**)
+Built on top of official **[TeamBitChord/BitChord-PC](https://github.com/TeamBitChord/BitChord-PC)** (`v1.12.0` base → **Win11 Edition `v1.14.5`**)
 
 <br/>
 
-[![Latest release](https://img.shields.io/github/v/release/BrikalAdhitama/BitChord-Win11?style=for-the-badge&labelColor=0d1117)](https://github.com/BrikalAdhitama/BitChord-Win11/releases)
-[![License](https://img.shields.io/github/license/BrikalAdhitama/BitChord-Win11?style=for-the-badge&labelColor=0d1117)](https://github.com/BrikalAdhitama/BitChord-Win11/blob/main/LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/BrikalAdhitama/BitChord-Win11?style=for-the-badge&labelColor=0d1117)](https://github.com/BrikalAdhitama/BitChord-Win11/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/BrikalAdhitama/BitChord-Win11/total?style=for-the-badge&labelColor=0d1117)](https://github.com/BrikalAdhitama/BitChord-Win11/releases)
+[![License](https://img.shields.io/github/license/BrikalAdhitama/BitChord-Win11?style=for-the-badge&labelColor=0d1117)](https://github.com/BrikalAdhitama/BitChord-Win11/blob/main/LICENSE)
 
 <br/>
 
-[**What's Custom**](#whats-custom-in-win11-edition) · [**Download**](#download--install) · [**Build from Source**](#build-from-source) · [**Credits**](#credits--upstream)
+[**Preview**](#preview) · [**What's Custom**](#whats-custom-in-win11-edition) · [**Download**](#download--install) · [**Build from Source**](#build-from-source) · [**Credits**](#credits--upstream)
 
 </div>
 
@@ -28,31 +27,36 @@ Built on top of official **[TeamBitChord/BitChord-PC](https://github.com/TeamBit
 
 ---
 
+## Preview
+
+<p align="center">
+  <img src="docs/preview-home.png" alt="BitChord Windows 11 Edition — integrated top player bar, live accent sidebar, and spectrum visualizer" width="100%" />
+</p>
+
+---
+
 ## What's Custom in Win11 Edition
 
-Everything from **BitChord PC v1.12.0** (Karaoke Mode for every song, Automix DJ planner, BitChord Connect Mobile ↔ PC, Hi-Res Add-ons, Scrobbling, Discord RPC, Spotify integration, Listen Together), enhanced with:
+Everything from **BitChord PC v1.12.0** (Karaoke Mode, Automix DJ planner, BitChord Connect Mobile ↔ PC, Hi-Res Add-ons, Scrobbling, Discord RPC, Spotify integration, Listen Together), enhanced with:
 
-- **Floating Always-on-Top Mini Player (`Ctrl+Shift+M`)** — Compact matte floating card designed for multitasking: cover art, song info, Prev/Play-Pause/Next controls, vertical drag/scroll volume rail, interactive seek bar with live timestamps, live theme sync (`Win 11 Auto` / `Cover Art` / `Dark` / `Light`), remembered screen position, Always-on-Top pin, and optional **Auto-show When Minimized** in Settings → Desktop.
-- **10-Band Parametric Equalizer** — Clean studio-grade 10-band Web Audio equalizer (`32 Hz` – `16 kHz`) with Preamp, live SVG frequency response curve, curated presets (*Flat, Bass Boost, Vocal, Studio, Late Night, Electronic, Acoustic, Rock*), and quick access straight from the top player bar or Settings → Playback.
+- **Two Cohesive UI Styles — `Simple` (Matte) & `Glassy` (Liquid Glass)** — Switch cleanly between 100% solid matte Windows 11 surfaces and full-app translucent liquid glass across the sidebar, top player bar, LCD pill, settings, menus, cards, dialogs, lyrics, Full-Screen Player, and Floating Mini Player — polished for both Dark and Light themes.
+- **Floating Always-on-Top Mini Player (`Ctrl+Shift+M`)** — Compact multitasking card with cover art, Explicit `(E)` badge, quick Favorite star (synced live with YouTube Music), Prev/Play-Pause/Next controls, vertical drag/scroll volume rail, interactive seek bar, true always-on-top Z-order over Windows apps & BitChord itself, remembered multi-monitor position, and optional **Auto-show When Minimized**.
+- **10-Band Parametric Equalizer** — Studio-grade 10-band Web Audio equalizer (`32 Hz` – `16 kHz`) with Preamp, live SVG frequency response curve, curated presets (*Flat, Bass Boost, Vocal, Studio, Late Night, Electronic, Acoustic, Rock*), mouse-wheel fine-tuning (`±0.5 dB`), double-click reset, and a live active indicator dot in the top player bar.
 - **Listening Stats & Local Wrapped (100% Private)** — Tracks your listening time, Top Songs (click to play), Top Artists, 24-hour listening rhythm, daily streaks, and exports a shareable high-DPI **Wrapped PNG poster** tinted with your active accent — stored 100% locally on your PC.
-- **Multi-Account Profile Switcher** — Run 2+ completely isolated Google / YouTube Music, Spotify, and Discord profiles inside one app (using separate Electron session partitions) with 1-click profile switching while sharing offline downloads & ONNX models.
-- **Windows Taskbar Live Playback Progress** — Displays real-time song progress directly on the BitChord icon in the Windows 11 taskbar (amber when paused, toggleable in Settings → Desktop).
-- **Live Windows 11 Desktop Accent Sync (`Win 11 Auto`)** — Automatically reads Windows 11's live Desktop Accent & Start tint (`Explorer\Accent`) to tint the matte UI, sidebar, top player bar, and dynamically re-renders the Windows taskbar & system tray icon.
-- **Adaptive Cover Art Theme (`Cover Art`)** — Smooth GPU-composited color crossfade matching the playing album cover (keeping everything calm, matte, and legible — zero heavy glass glare) plus live taskbar/tray icon color adaptation.
-- **Real-Time Audio Visualizer (`Off` / `Minimal` / `Expressive`)** — Post-EQ Web Audio FFT `AnalyserNode` driving minimalist 5-bar spectrum meters inside the top LCD bar, a warm bass-reactive ambient halo behind the Full-Screen artwork, and a crisp 32-band spectrum ribbon below the cover (0% idle CPU when paused or hidden).
-- **Windows 11 Integrated Layout** — 52px integrated top player bar with overlap-free 2-column compact LCD, inline volume slider, tinted left sidebar with rounded inner content sheet, and a signature 2-column Full-Screen Player with hover controls & frosted bottom dock.
-- **True Full-Screen Over Taskbar + `F11`** — Fixes Windows frameless maximized-to-fullscreen taskbar overlap and adds global `F11` toggle.
-- **YouTube Music Category Filters** — Instant **`All` · `Songs` · `Videos` · `Albums` · `Artists` · `Playlists`** filter pills in Search with `Songs` prioritized right below Top Results while preserving covers/MVs.
-- **In-App Offline Downloads Only** — Offline songs, synced lyrics, and animated cover art stay cleanly inside `%APPDATA%\BitChord\offline` instead of cluttering your `Music` folder.
-- **Dedicated Win11 Edition Auto-Updater** — Automatically checks only **`BrikalAdhitama/BitChord-Win11`** GitHub Releases with SHA-256 verification, so you get official Win11 Edition updates without ever being overwritten by upstream vanilla builds.
+- **Multi-Account Profile Switcher** — Run 2+ completely isolated Google / YouTube Music, Spotify, and Discord profiles inside one app (separate Electron session partitions) with 1-click switching while sharing offline downloads & ONNX models.
+- **Live Windows 11 Desktop Accent Sync (`Win 11 Auto`) & Adaptive Cover Art (`Cover Art`)** — Reads Windows 11's live Desktop Accent & Start tint (`Explorer\Accent`) or extracts smooth GPU-crossfaded album palettes, dynamically re-rendering the Windows taskbar & system tray icon to match.
+- **Real-Time Audio Visualizer (`Off` / `Minimal` / `Expressive`)** — Post-EQ Web Audio FFT `AnalyserNode` driving minimalist 5-bar spectrum meters inside the top LCD bar, a bass-reactive ambient halo behind Full-Screen artwork, and a 32-band spectrum ribbon (0% idle CPU when paused or hidden).
+- **Windows Taskbar Live Playback Progress & True Full-Screen (`F11`)** — Real-time playback progress on the Windows 11 taskbar icon (amber when paused) plus frameless full-screen that cleanly covers the taskbar.
+- **YouTube Music Category Filters & Accurate Track Matching** — Instant **`All` · `Songs` · `Videos` · `Albums` · `Artists` · `Playlists`** search pills, plus fixed *Prefer Music Only* matching so songs never get swapped to uncredited remixes or wrong recordings.
+- **In-App Offline Downloads & Dedicated Win11 Auto-Updater** — Offline tracks, synced lyrics, and animated covers stay cleanly inside `%APPDATA%\BitChord\offline`, and the built-in updater checks only **`BrikalAdhitama/BitChord-Win11`** releases with SHA-256 verification.
 
 ---
 
 ## Download & Install
 
-Grab the latest Windows x64 NSIS installer from [**Releases**](https://github.com/BrikalAdhitama/BitChord-Win11/releases):
+Grab the latest Windows x64 NSIS installer from [**Releases**](https://github.com/BrikalAdhitama/BitChord-Win11/releases/latest):
 
-- **Windows (x64):** `BitChord-Win11-1.14.1-win-x64.exe`
+- **Windows (x64):** `BitChord-Win11-1.14.5-win-x64.exe`
 - **Checksums:** `SHA256SUMS.txt`
 
 > [!NOTE]
