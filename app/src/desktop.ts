@@ -195,6 +195,9 @@ export interface MiniPlayerPayload {
   title: string | null;
   artist: string | null;
   artworkUrl: string | null;
+  explicit: boolean;
+  canLike: boolean;
+  liked: boolean;
   positionSec: number;
   durationSec: number;
   volume: number;
@@ -208,7 +211,8 @@ export type MiniPlayerAction =
   | { type: 'next' }
   | { type: 'seek'; sec: number }
   | { type: 'setVolume'; volume: number }
-  | { type: 'toggleMute' };
+  | { type: 'toggleMute' }
+  | { type: 'toggleLike' };
 
 export interface MiniPlayerVisibility {
   open: boolean;

@@ -72,6 +72,9 @@ describe('normalizeMiniPlayerState', () => {
       title: '  MONTAGEM VAMPIRA  ',
       artist: 'vareyne',
       artworkUrl: 'https://example.com/art.jpg',
+      explicit: true,
+      canLike: true,
+      liked: true,
       positionSec: 43,
       durationSec: 159,
       volume: 1.5,
@@ -93,6 +96,12 @@ describe('normalizeMiniPlayerState', () => {
     expect(next.theme.stroke).toBe(DEFAULT_MINI_STATE.theme.stroke);
     expect(next.theme.glassy).toBe(true);
     expect(DEFAULT_MINI_STATE.theme.glassy).toBe(false);
+    expect(next.explicit).toBe(true);
+    expect(next.canLike).toBe(true);
+    expect(next.liked).toBe(true);
+    expect(DEFAULT_MINI_STATE.explicit).toBe(false);
+    expect(DEFAULT_MINI_STATE.canLike).toBe(false);
+    expect(DEFAULT_MINI_STATE.liked).toBe(false);
   });
 
   it('rejects malformed payloads gracefully', () => {
@@ -107,6 +116,7 @@ describe('normalizeMiniPlayerState', () => {
 describe('normalizeMiniPlayerAction', () => {
   it('accepts valid playback, seek, and volume actions and rejects invalid ones', () => {
     expect(normalizeMiniPlayerAction({ type: 'togglePlay' })).toEqual({ type: 'togglePlay' });
+    expect(normalizeMiniPlayerAction({ type: 'toggleLike' })).toEqual({ type: 'toggleLike' });
     expect(normalizeMiniPlayerAction({ type: 'seek', sec: 42.5 })).toEqual({ type: 'seek', sec: 42.5 });
     expect(normalizeMiniPlayerAction({ type: 'seek', sec: -1 })).toBeNull();
     expect(normalizeMiniPlayerAction({ type: 'setVolume', volume: 2 })).toEqual({ type: 'setVolume', volume: 1 });

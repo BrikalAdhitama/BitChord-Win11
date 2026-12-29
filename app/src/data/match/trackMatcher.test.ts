@@ -178,4 +178,15 @@ describe('Latin accents (TrackMatcherAccentsTest)', () => {
       best([uncredited, credited], { title: 'Kings & Queens', artist: 'Ava Max', durationSec: 162, isVideo: true }),
     ).toBe(credited);
   });
+
+  it('refuses uncredited candidates for punctuated initialism artists like D.E.A.R.', () => {
+    const uncredited = song('Midnight Echo', '', '3:12', 'Unknown');
+    const credited = song('Midnight Echo', 'D.E.A.R.', '3:12', 'Echoes');
+    expect(
+      best([uncredited], { title: 'Midnight Echo', artist: 'D.E.A.R.', durationSec: 192, isVideo: true }),
+    ).toBeNull();
+    expect(
+      best([uncredited, credited], { title: 'Midnight Echo', artist: 'D.E.A.R.', durationSec: 192, isVideo: true }),
+    ).toBe(credited);
+  });
 });

@@ -493,8 +493,12 @@ function artistScore(wanted: string, got: string): number | null {
 export function artistNames(value: string): string[][] {
   const seen = new Map<string, string[]>();
   for (const name of foldLatin(normalize(value)).split(ARTIST_SEPARATORS)) {
-    const words = name.split(WORD_SPLIT).map(strip).filter((w) => [...w].length > 1);
-    if (words.length) seen.set(words.join(' '), words);
+    const raw = name.split(WORD_SPLIT).map(strip).filter((w) => w.length > 0);
+    const words = raw.filter((w) => [...w].length > 1);
+    // Preserve punctuated initialisms / single-letter stage names ("D.E.A.R.", "H.E.R.", "V")
+    // so they are never dropped to empty and mistakenly treated as an uncredited target.
+    const resolved = words.length ? words : raw.length ? [raw.join('')] : [];
+    if (resolved.length) seen.set(resolved.join(' '), resolved);
   }
   return [...seen.values()];
 }

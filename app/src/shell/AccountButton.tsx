@@ -126,7 +126,7 @@ export function AccountButton({
             {desktop?.profiles && profilesSnap && (
               <button
                 type="button"
-                className="inline-flex h-7 items-center gap-1 rounded-pill border border-white/12 bg-white/[0.06] px-2 type-callout-medium text-secondary transition-colors hover:bg-white/12 hover:text-primary"
+                className="inline-flex h-7 items-center gap-1 rounded-pill border border-divider bg-quinary px-2 type-callout-medium text-secondary transition-colors hover:bg-quaternary hover:text-primary"
                 aria-haspopup="menu"
                 aria-expanded={profileAnchor !== null}
                 title={`Active profile: ${activeProfile?.name ?? 'Main'} — click to switch`}
@@ -139,7 +139,7 @@ export function AccountButton({
               </button>
             )}
             <a
-              className="inline-flex h-7 items-center gap-1.5 rounded-pill border border-white/15 bg-white/10 px-2.5 type-callout-emphasized text-primary transition-colors hover:bg-white/15"
+              className="inline-flex h-7 items-center gap-1.5 rounded-pill border border-divider bg-quinary px-2.5 type-callout-emphasized text-primary transition-colors hover:bg-quaternary"
               href={SIGN_IN_URL}
               target="_blank"
               rel="noreferrer"

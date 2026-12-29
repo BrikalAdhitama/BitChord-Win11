@@ -421,17 +421,27 @@ function AudioPipelineModal() {
   const thumbTop = maxScroll > 0 && trackHeight > thumbHeight ? Math.round((scrollBox.top / maxScroll) * (trackHeight - thumbHeight)) : 0;
   const showPill = edgeActive || draggingScroll;
 
+  const glassy = useUi((s) => s.fullScreenTheme === 'glassy');
+
   return createPortal(
     <div className="fixed inset-0 z-(--z-modal) grid place-items-center p-4">
       {/* The screen's dim and blur sit beside the card, not around it: an ancestor with a
           backdrop-filter would become the card's backdrop root, leaving the card nothing to blur. */}
       <div
-        className="absolute inset-0 animate-fade bg-black/32 backdrop-blur-[10px] backdrop-saturate-[120%]"
+        className={
+          glassy
+            ? 'absolute inset-0 animate-fade bg-black/32 backdrop-blur-[10px] backdrop-saturate-[120%]'
+            : 'absolute inset-0 animate-fade bg-black/55'
+        }
         onPointerDown={close}
         aria-hidden="true"
       />
       <div
-        className="relative flex w-[min(350px,calc(100vw-32px))] animate-zoom flex-col overflow-hidden rounded-[26px] border border-white/22 bg-[rgba(24,24,28,0.58)] bg-[linear-gradient(180deg,rgba(255,255,255,0.10)_0%,rgba(255,255,255,0.02)_38%,rgba(0,0,0,0.06)_100%)] text-white shadow-[inset_0_0.5px_0_rgba(255,255,255,0.35),0_24px_64px_rgba(0,0,0,0.52)] [backdrop-filter:blur(28px)_saturate(180%)]"
+        className={
+          glassy
+            ? 'relative flex w-[min(350px,calc(100vw-32px))] animate-zoom flex-col overflow-hidden rounded-[26px] border border-white/22 bg-[rgba(24,24,28,0.58)] bg-[linear-gradient(180deg,rgba(255,255,255,0.10)_0%,rgba(255,255,255,0.02)_38%,rgba(0,0,0,0.06)_100%)] text-white shadow-[inset_0_0.5px_0_rgba(255,255,255,0.35),0_24px_64px_rgba(0,0,0,0.52)] [backdrop-filter:blur(28px)_saturate(180%)]'
+            : 'relative flex w-[min(350px,calc(100vw-32px))] animate-zoom flex-col overflow-hidden rounded-[16px] border border-white/10 bg-[#1f1f24] text-white shadow-[0_24px_64px_rgba(0,0,0,0.55)]'
+        }
         role="dialog"
         aria-modal="true"
         aria-labelledby="audio-pipeline-title"

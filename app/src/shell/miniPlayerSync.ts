@@ -1,5 +1,8 @@
+import { cachedLikeStatus, ensureLikeStatus, onLocalLike, toggleTrackLikedImperative } from '@/data/music/queries';
 import { desktop, type MiniPlayerAction, type MiniPlayerPayload, type MiniPlayerThemePayload } from '@/desktop';
+import { ytAuthSnapshot } from '@/extension/useYtAuth';
 import { sizedArtwork } from '@/lib/artwork';
+import { queryClient } from '@/lib/queryClient';
 import { getPlayhead, onUserSeek, usePlayer } from '@/state/player';
 import { useUi } from '@/state/ui';
 
@@ -57,6 +60,11 @@ function resolveMiniTheme(): MiniPlayerThemePayload {
 function buildPayload(): MiniPlayerPayload {
   const s = usePlayer.getState();
   const np = s.nowPlaying;
+  const currentTrack = s.queue[s.index]?.track;
+  const explicit = Boolean(currentTrack && currentTrack.videoId === np?.videoId ? currentTrack.explicit : false);
+  const videoId = np?.videoId ?? null;
+  const canLike = Boolean(videoId && ytAuthSnapshot().signedIn);
+  const liked = canLike && videoId ? cachedLikeStatus(videoId) === 'LIKE' : false;
   const playhead = getPlayhead();
   const durationSec = np?.durationSec ?? 0;
   const positionSec = np ? Math.max(0, Math.min(durationSec || 86400, playhead?.sec ?? 0)) : 0;
@@ -70,6 +78,9 @@ function buildPayload(): MiniPlayerPayload {
     title: np?.title ?? null,
     artist: np?.artist ?? null,
     artworkUrl: np?.artworkUrl ? sizedArtwork(np.artworkUrl, 240) : null,
+    explicit,
+    canLike,
+    liked,
     positionSec,
     durationSec,
     volume: s.volume,
@@ -100,6 +111,11 @@ function handleAction(action: MiniPlayerAction): void {
     case 'toggleMute':
       player.toggleMute();
       break;
+    case 'toggleLike': {
+      const videoId = player.nowPlaying?.videoId;
+      if (videoId) void toggleTrackLikedImperative(videoId);
+      break;
+    }
   }
 }
 
@@ -130,21 +146,47 @@ export function startMiniPlayerSync(): () => void {
     }
   };
 
+  const warmLikeForCurrent = () => {
+    if (!miniOpen) return;
+    const videoId = usePlayer.getState().nowPlaying?.videoId;
+    if (!videoId || !ytAuthSnapshot().signedIn) return;
+    if (cachedLikeStatus(videoId) !== undefined) return;
+    void ensureLikeStatus(videoId).then(() => push());
+  };
+
   void api.state().then((vis) => {
     miniOpen = Boolean(vis?.open);
     push();
+    warmLikeForCurrent();
     syncTicker();
   });
 
   const offVisibility = api.onVisibilityChange((vis) => {
     miniOpen = vis.open;
-    if (miniOpen) push();
+    if (miniOpen) {
+      push();
+      warmLikeForCurrent();
+    }
     syncTicker();
   });
 
   const offAction = api.onAction((action) => {
     handleAction(action);
     push();
+  });
+
+  const offLike = onLocalLike((videoId) => {
+    if (usePlayer.getState().nowPlaying?.videoId === videoId) push();
+  });
+
+  const offQueryCache = queryClient.getQueryCache().subscribe((event) => {
+    const key = event.query.queryKey;
+    if (key[0] === 'music' && key[1] === 'like') {
+      if (key[2] === usePlayer.getState().nowPlaying?.videoId) push();
+    } else if (key[0] === 'yt-auth') {
+      push();
+      warmLikeForCurrent();
+    }
   });
 
   const offPlayer = usePlayer.subscribe((s, prev) => {
@@ -163,6 +205,7 @@ export function startMiniPlayerSync(): () => void {
       s.autoplay !== prev.autoplay
     ) {
       push();
+      if (s.nowPlaying?.videoId !== prev.nowPlaying?.videoId) warmLikeForCurrent();
       syncTicker();
     }
   });
@@ -186,6 +229,8 @@ export function startMiniPlayerSync(): () => void {
     if (tickTimer) clearInterval(tickTimer);
     offVisibility();
     offAction();
+    offLike();
+    offQueryCache();
     offPlayer();
     offUi();
     offSeek();
