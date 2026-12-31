@@ -19,7 +19,7 @@ asar: true
 asarUnpack:
   - out/*.node
 npmRebuild: false
-artifactName: BitChord-Win11-${version}-${os}-${arch}.${ext}
+artifactName: BitChord-${version}-${os}-${arch}.${ext}
 
 win:
   target:

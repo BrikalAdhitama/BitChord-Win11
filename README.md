@@ -57,7 +57,7 @@ Everything from **BitChord PC v1.12.0** (Karaoke Mode, Automix DJ planner, BitCh
 Grab the latest Windows x64 NSIS installer from [**Releases**](https://github.com/BrikalAdhitama/BitChord-Win11/releases/latest):
 
 - **Windows (x64):** `BitChord-Win11-1.14.6-win-x64.exe`
-- **Linux (x64):** `BitChord-Win11-1.14.6-linux-x86_64.AppImage` / `BitChord-Win11-1.14.6-linux-amd64.deb`
+- **Linux (x64):** `BitChord-1.14.6-linux-x86_64.AppImage` / `BitChord-1.14.6-linux-amd64.deb`
 - **Checksums:** `SHA256SUMS.txt`
 
 > [!NOTE]
