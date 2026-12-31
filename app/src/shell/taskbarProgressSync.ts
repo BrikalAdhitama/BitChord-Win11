@@ -8,7 +8,7 @@ import { getPlayhead, usePlayer } from '@/state/player';
  */
 export function startTaskbarProgressSync(): () => void {
   const send = desktop?.playback?.updateTaskbarProgress;
-  if (!send || desktop?.platform !== 'win32') return () => {};
+  if (!send || (desktop?.platform !== 'win32' && desktop?.platform !== 'linux')) return () => {};
 
   let lastKey = '';
   const push = () => {

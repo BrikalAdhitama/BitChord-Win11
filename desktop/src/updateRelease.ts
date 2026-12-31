@@ -41,8 +41,8 @@ interface ParsedVersion {
 }
 
 function parseVersion(raw: string): ParsedVersion {
-  // Treat edition suffixes like `-win11` as stable releases rather than pre-releases.
-  const value = raw.trim().replace(/^v/i, '').replace(/-win11$/i, '');
+  // Treat edition suffixes like `-win11` / `-linux` / `-desktop` as stable releases rather than pre-releases.
+  const value = raw.trim().replace(/^v/i, '').replace(/-(win11|linux|desktop)$/i, '');
   const dash = value.indexOf('-');
   const base = dash >= 0 ? value.slice(0, dash) : value;
   return { parts: base.split('.').map((part) => Number.parseInt(part, 10) || 0), preRelease: dash >= 0 };

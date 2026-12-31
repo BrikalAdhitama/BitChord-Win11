@@ -36,7 +36,7 @@ import { fadeForVolume, rangeLook, VOLUME_LEAVE_GRACE_MS, VolumeControl } from '
 import { useVersionSwitching } from './VersionSheen';
 import { nextVolumeFromWheel } from './wheelVolume';
 
-const isWinChrome = desktop?.platform === 'win32';
+const isWinChrome = desktop?.platform === 'win32' || desktop?.platform === 'linux';
 const NO_DRAG = { WebkitAppRegion: 'no-drag' } as CSSProperties;
 const DRAG = { WebkitAppRegion: 'drag' } as CSSProperties;
 

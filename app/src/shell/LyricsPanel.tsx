@@ -553,8 +553,8 @@ function useUngranted(): string[] {
 
 const NO_STATES: Partial<Record<LyricsSourceId, SourceState>> = {};
 
-/** On Windows 11 Edition, window controls sit inside the top player bar above the panel, so top-2 is clear. */
-const PANEL_TOP = desktop?.windowControls && desktop.platform === 'linux' ? 'top-11' : 'top-2';
+/** On Windows 11 / Linux Edition, window controls sit inside the top player bar above the panel, so top-2 is clear. */
+const PANEL_TOP = 'top-2';
 
 /** The provider picker: which provider these lyrics are from, and the others' answers for this track. */
 function ProviderPicker({

@@ -45,7 +45,7 @@ import { VideoQuality } from './VideoQuality';
 import { VOLUME_LEAVE_GRACE_MS, VolumeControl } from './VolumeControl';
 import { nextVolumeFromWheel } from './wheelVolume';
 
-const isWinChrome = desktop?.platform === 'win32';
+const isWinChrome = desktop?.platform === 'win32' || desktop?.platform === 'linux';
 
 /**
  * Full screen, backed by the OS window when running in the desktop app (so it

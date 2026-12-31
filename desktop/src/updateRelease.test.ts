@@ -38,6 +38,8 @@ describe('updateRelease', () => {
     expect(isNewer('1.12', '1.11.0')).toBe(true);
     expect(isNewer('1.13.0-win11', '1.12.0')).toBe(true);
     expect(isNewer('1.13.0-win11', '1.13.0')).toBe(false);
+    expect(isNewer('1.15.0-linux', '1.14.5-win11')).toBe(true);
+    expect(isNewer('1.15.0-desktop', '1.15.0')).toBe(false);
     expect(isNewer('1.10', '1.9.0')).toBe(true);
     expect(isNewer('1.11', '1.11.0')).toBe(false);
     expect(isNewer('v1.11.1', '1.11.0')).toBe(true);

@@ -1,5 +1,9 @@
 import { ipcMain, nativeImage, systemPreferences, type BrowserWindow, type NativeImage } from 'electron';
 import { execFile } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 
 export type Rgb = [number, number, number];
 
@@ -167,7 +171,102 @@ export function buildWin11Palette(accIn: Rgb, startIn: Rgb): { palette: Win11Pal
 const CLASSIC_ICON_TOP: Rgb = [251, 92, 116];
 const CLASSIC_ICON_BOTTOM: Rgb = [250, 35, 59];
 
-function readElectronAccentSync(): Rgb {
+function parseRgbCsv(raw: string): Rgb | null {
+  const parts = raw.split(',').map((s) => Number(s.trim()));
+  if (parts.length < 3 || parts.slice(0, 3).some((n) => !Number.isFinite(n))) return null;
+  return [clamp(Math.round(parts[0]!), 0, 255), clamp(Math.round(parts[1]!), 0, 255), clamp(Math.round(parts[2]!), 0, 255)];
+}
+
+function parseKdeGlobalsAccent(content: string): { accent: Rgb; start: Rgb } | null {
+  let section = '';
+  let accent: Rgb | null = null;
+  let selectionBg: Rgb | null = null;
+  for (const rawLine of content.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#') || line.startsWith(';')) continue;
+    if (line.startsWith('[') && line.endsWith(']')) {
+      section = line.slice(1, -1).trim();
+      continue;
+    }
+    const eq = line.indexOf('=');
+    if (eq <= 0) continue;
+    const key = line.slice(0, eq).trim();
+    const val = line.slice(eq + 1).trim();
+    if (section === 'General' && key === 'AccentColor') {
+      accent = parseRgbCsv(val);
+    } else if (section === 'Colors:Selection' && key === 'BackgroundNormal') {
+      selectionBg = parseRgbCsv(val);
+    }
+  }
+  const primary = accent ?? selectionBg;
+  if (!primary) return null;
+  return { accent: primary, start: selectionBg ?? primary };
+}
+
+function kdeGlobalsPath(): string {
+  const xdgConfig = process.env.XDG_CONFIG_HOME?.trim();
+  return join(xdgConfig || join(homedir(), '.config'), 'kdeglobals');
+}
+
+function readLinuxAccentSync(): { accent: Rgb; start: Rgb } | null {
+  if (process.platform !== 'linux') return null;
+  try {
+    return parseKdeGlobalsAccent(readFileSync(kdeGlobalsPath(), 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function readXdgPortalAccent(): Promise<Rgb | null> {
+  if (process.platform !== 'linux') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    execFile(
+      'gdbus',
+      [
+        'call',
+        '--session',
+        '--dest',
+        'org.freedesktop.portal.Desktop',
+        '--object-path',
+        '/org/freedesktop/portal/desktop',
+        '--method',
+        'org.freedesktop.portal.Settings.Read',
+        'org.freedesktop.appearance',
+        'accent-color',
+      ],
+      { timeout: 1500 },
+      (err, stdout) => {
+        if (err || !stdout) return resolve(null);
+        const m = /\(\s*([0-9]*\.?[0-9]+)\s*,\s*([0-9]*\.?[0-9]+)\s*,\s*([0-9]*\.?[0-9]+)\s*\)/.exec(stdout);
+        if (!m) return resolve(null);
+        const r = Number(m[1]);
+        const g = Number(m[2]);
+        const b = Number(m[3]);
+        if (![r, g, b].every((v) => Number.isFinite(v) && v >= 0 && v <= 1)) return resolve(null);
+        resolve([Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)]);
+      },
+    );
+  });
+}
+
+async function readLinuxDesktopAccent(): Promise<{ accent: Rgb; start: Rgb } | null> {
+  if (process.platform !== 'linux') return null;
+  try {
+    const content = await readFile(kdeGlobalsPath(), 'utf8');
+    const parsed = parseKdeGlobalsAccent(content);
+    if (parsed) return parsed;
+  } catch {
+    // Not KDE or kdeglobals missing; try XDG Desktop Portal below.
+  }
+  const portal = await readXdgPortalAccent();
+  return portal ? { accent: portal, start: portal } : null;
+}
+
+function readElectronAccentSync(): { accent: Rgb; start: Rgb } {
+  if (process.platform === 'linux') {
+    const linuxAcc = readLinuxAccentSync();
+    if (linuxAcc) return linuxAcc;
+  }
   try {
     if (process.platform === 'win32' && typeof systemPreferences.getAccentColor === 'function') {
       const hex = systemPreferences.getAccentColor();
@@ -175,13 +274,16 @@ function readElectronAccentSync(): Rgb {
         const r = parseInt(hex.slice(0, 2), 16);
         const g = parseInt(hex.slice(2, 4), 16);
         const b = parseInt(hex.slice(4, 6), 16);
-        if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) return [r, g, b];
+        if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) {
+          const rgb: Rgb = [r, g, b];
+          return { accent: rgb, start: rgb };
+        }
       }
     }
   } catch {
     // Fallback below.
   }
-  return [184, 128, 86];
+  return { accent: [184, 128, 86], start: [184, 128, 86] };
 }
 
 /** Reads Windows 11 live AccentColorMenu / StartColorMenu / AccentPalette from Explorer\Accent. */
@@ -311,9 +413,9 @@ export function serveWin11Theme(
   fromPage: FromPage,
   onTrayIcon: (icon: NativeImage | null) => void,
 ): Win11ThemeController {
-  const available = process.platform === 'win32';
-  const initialRgb = readElectronAccentSync();
-  let built = buildWin11Palette(initialRgb, initialRgb);
+  const available = process.platform === 'win32' || process.platform === 'linux';
+  const initial = readElectronAccentSync();
+  let built = buildWin11Palette(initial.accent, initial.start);
   let activeMode: Win11ThemeMode = available ? 'win11' : 'dark';
   let coverAccent: { iconTop: Rgb; iconBottom: Rgb; chromeBg: string; key: string } | null = null;
   let lastAppliedIconKey = '';
@@ -371,9 +473,10 @@ export function serveWin11Theme(
     if (!available || polling) return;
     polling = true;
     try {
-      const reg = await readRegistryAccent();
-      const acc = reg?.accent ?? readElectronAccentSync();
-      const start = reg?.start ?? acc;
+      const live = process.platform === 'win32' ? await readRegistryAccent() : await readLinuxDesktopAccent();
+      const fallback = readElectronAccentSync();
+      const acc = live?.accent ?? fallback.accent;
+      const start = live?.start ?? fallback.start;
       const next = buildWin11Palette(acc, start);
       if (next.palette.colorKey !== built.palette.colorKey || next.palette.rawHex !== built.palette.rawHex) {
         built = next;
@@ -418,7 +521,7 @@ export function serveWin11Theme(
 
   const onAccentChanged = () => void refresh();
   if (available) {
-    systemPreferences.on('accent-color-changed', onAccentChanged);
+    if (process.platform === 'win32') systemPreferences.on('accent-color-changed', onAccentChanged);
     void refresh();
   }
   const timer = available ? setInterval(() => void refresh(), 3000) : null;
@@ -436,7 +539,7 @@ export function serveWin11Theme(
     },
     dispose: () => {
       if (timer) clearInterval(timer);
-      if (available) systemPreferences.removeListener('accent-color-changed', onAccentChanged);
+      if (process.platform === 'win32') systemPreferences.removeListener('accent-color-changed', onAccentChanged);
     },
   };
 }

@@ -52,6 +52,9 @@ linux:
   category: AudioVideo;Audio;Player
   maintainer: Kushagra Singh
   synopsis: Music player for YouTube Music
+  desktop:
+    entry:
+      StartupWMClass: BitChord
   target:
     - target: AppImage
       arch: [x64]

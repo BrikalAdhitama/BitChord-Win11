@@ -470,7 +470,11 @@ export function createMiniPlayerController(options: {
       screen.getPrimaryDisplay(),
     );
     mini.setPosition(pos.x, pos.y);
-    mini.showInactive();
+    if (process.platform === 'linux') {
+      mini.show();
+    } else {
+      mini.showInactive();
+    }
     applyMiniTopMost(mini, state.alwaysOnTop);
     if (state.alwaysOnTop) {
       scheduleDelayedRaise();

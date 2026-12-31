@@ -485,7 +485,7 @@ async function serveDesktopSettings(activeSession: Session): Promise<void> {
   ipcMain.handle('bitchord-desktop:set-settings', async (event, change: unknown) => {
     if (!fromPage(event) || !change || typeof change !== 'object') return null;
     const next = await update(change);
-    if (process.platform === 'win32' && next.taskbarProgress === false && mainWindow && !mainWindow.isDestroyed()) {
+    if ((process.platform === 'win32' || process.platform === 'linux') && next.taskbarProgress === false && mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.setProgressBar(-1);
     }
     if (typeof (change as { miniPlayerAlwaysOnTop?: unknown }).miniPlayerAlwaysOnTop === 'boolean') {
@@ -550,7 +550,7 @@ if (gotSingleInstanceLock) app.whenReady().then(async () => {
   installHeaderRules(activeSession);
   serveBridge();
   await serveDesktopSettings(activeSession);
-  // Windows 11 live desktop accent theme & dynamic window/tray icon (win11Theme.ts).
+  // Windows 11 / Linux live desktop accent theme & dynamic window/tray icon (win11Theme.ts).
   win11Theme = serveWin11Theme(() => mainWindow, fromPage, (icon) => setTrayIcon(icon));
   // Multi-account isolated profile switcher (profiles.ts).
   serveProfiles(fromPage, () => {
@@ -638,7 +638,7 @@ if (gotSingleInstanceLock) app.whenReady().then(async () => {
     if (fromPage(event)) thumbar?.update(state);
   });
   ipcMain.on('bitchord-playback:taskbar-progress', (event, raw: unknown) => {
-    if (!fromPage(event) || process.platform !== 'win32' || !mainWindow || mainWindow.isDestroyed()) return;
+    if (!fromPage(event) || (process.platform !== 'win32' && process.platform !== 'linux') || !mainWindow || mainWindow.isDestroyed()) return;
     if (settingsNow().taskbarProgress === false) {
       mainWindow.setProgressBar(-1);
       return;

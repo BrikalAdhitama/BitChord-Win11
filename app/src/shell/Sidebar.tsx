@@ -78,7 +78,7 @@ const DOWNLOADS_ONLY: NavItem[] = [
   { to: '/stats', label: 'Stats', Icon: StatsNavIcon },
 ];
 
-const isWinChrome = desktop?.platform === 'win32';
+const isWinChrome = desktop?.platform === 'win32' || desktop?.platform === 'linux';
 
 // A sidebar row; NavLink sets aria-current on the page's own row.
 const item = isWinChrome

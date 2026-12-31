@@ -37,7 +37,7 @@ import { FullScreenPlayer } from './fullScreenLoader';
 import { useRouteMemoryAndScroll } from './navigationMemory';
 
 const mobile = isMobileBrowser();
-const isWinChrome = desktop?.platform === 'win32';
+const isWinChrome = desktop?.platform === 'win32' || desktop?.platform === 'linux';
 
 /**
  * The app frame (report §1): glass sidebar, the scrolling page, the floating

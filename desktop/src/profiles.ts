@@ -201,7 +201,13 @@ export function serveProfiles(fromPage: FromPage, onBeforeRelaunch: () => void):
     onBeforeRelaunch();
     // Release the single-instance lock so the relaunched process takes ownership immediately.
     app.releaseSingleInstanceLock();
-    app.relaunch();
+    // On Linux AppImage, process.execPath points inside a temporary FUSE mount that
+    // disappears on exit; relaunch the outer AppImage binary instead.
+    if (process.platform === 'linux' && process.env.APPIMAGE) {
+      app.relaunch({ execPath: process.env.APPIMAGE, args: process.argv.slice(1) });
+    } else {
+      app.relaunch();
+    }
     app.exit(0);
     return true;
   });

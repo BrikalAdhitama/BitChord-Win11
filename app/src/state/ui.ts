@@ -74,7 +74,7 @@ function readInitialFsPanel(): FullScreenPanel {
   const saved = localStorage.getItem(FS_PANEL_KEY);
   if (saved === 'lyrics' || saved === 'queue') return saved;
   if (saved === 'main') return null;
-  return desktop?.platform === 'win32' ? 'lyrics' : null;
+  return desktop?.platform === 'win32' || desktop?.platform === 'linux' ? 'lyrics' : null;
 }
 
 function applyUiStyle(style: FullScreenTheme) {
@@ -88,7 +88,7 @@ function readInitialFsTheme(): FullScreenTheme {
   return style;
 }
 const darkMedia = window.matchMedia('(prefers-color-scheme: dark)');
-const isWinDesktop = desktop?.platform === 'win32';
+const isWinDesktop = desktop?.platform === 'win32' || desktop?.platform === 'linux';
 
 function isTintedTheme(pref: ThemePreference): pref is 'win11' | 'cover' {
   return pref === 'win11' || pref === 'cover';

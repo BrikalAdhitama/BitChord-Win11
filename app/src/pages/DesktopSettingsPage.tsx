@@ -12,7 +12,8 @@ export default function DesktopSettingsPage() {
   const settings = useDesktopSettings();
   const set = useSetDesktopSettings();
   const mac = desktop?.platform === 'darwin';
-  const win = desktop?.platform === 'win32';
+  const supportsTaskbarProgress = desktop?.platform === 'win32' || desktop?.platform === 'linux';
+  const isLinux = desktop?.platform === 'linux';
   const [miniOpen, setMiniOpen] = useState(false);
 
   useEffect(() => {
@@ -48,10 +49,14 @@ export default function DesktopSettingsPage() {
             checked={settings.data?.closeToTray ?? true}
             onChange={(on) => set.mutate({ closeToTray: on })}
           />
-          {win && (
+          {supportsTaskbarProgress && (
             <Toggle
               label="Taskbar Playback Progress"
-              detail="Shows live song progress directly on the BitChord icon in the Windows taskbar (amber when paused)."
+              detail={
+                isLinux
+                  ? 'Shows live song progress directly on the BitChord icon in the desktop taskbar (supported on KDE Plasma & Unity-compatible panels).'
+                  : 'Shows live song progress directly on the BitChord icon in the Windows taskbar (amber when paused).'
+              }
               icon={<Activity size={18} />}
               checked={settings.data?.taskbarProgress ?? true}
               onChange={(on) => set.mutate({ taskbarProgress: on })}

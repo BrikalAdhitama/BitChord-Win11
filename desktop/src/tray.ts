@@ -511,6 +511,22 @@ function toggleTrayPopup(): void {
 function refreshTrayMenu(): void {
   if (!tray) return;
   tray.setToolTip(formatTrayTooltip(playbackState));
+  if (process.platform === 'linux') {
+    const win = trayWindowGetter?.() ?? null;
+    const template = buildTrayMenuTemplate(playbackState, {
+      windowVisible: isWindowVisible(win),
+      onAction: sendTrayAction,
+      onShow: () => {
+        if (trayWindowCreator) showWindow(trayWindowGetter?.() ?? null, trayWindowCreator);
+      },
+      onHide: () => {
+        const w = trayWindowGetter?.();
+        if (w && !w.isDestroyed()) w.hide();
+      },
+      onQuit: () => app.quit(),
+    });
+    tray.setContextMenu(Menu.buildFromTemplate(template));
+  }
   pushPopupState();
 }
 
@@ -520,10 +536,11 @@ function buildTray(getWindow: () => BrowserWindow | null, create: () => void): T
   const icon = new Tray(customTrayIcon ?? trayImage());
   tray = icon;
   refreshTrayMenu();
-  ensureTrayPopup();
+  if (process.platform !== 'linux') ensureTrayPopup();
 
   // Left click restores BitChord on Windows/Linux (or toggles the glass menu on macOS);
-  // right click always opens the custom BitChord glass tray menu.
+  // right click opens the custom BitChord glass tray menu on Windows/macOS, while Linux
+  // StatusNotifierItem uses the native context menu bound in refreshTrayMenu().
   icon.on('click', () => {
     if (process.platform === 'darwin') {
       toggleTrayPopup();
@@ -532,7 +549,7 @@ function buildTray(getWindow: () => BrowserWindow | null, create: () => void): T
     if (trayPopup && !trayPopup.isDestroyed() && trayPopup.isVisible()) trayPopup.hide();
     showWindow(getWindow(), create);
   });
-  icon.on('right-click', toggleTrayPopup);
+  if (process.platform !== 'linux') icon.on('right-click', toggleTrayPopup);
   return icon;
 }
 

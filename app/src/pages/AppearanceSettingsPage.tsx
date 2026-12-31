@@ -19,21 +19,25 @@ import { useUi, type FullScreenTheme, type ThemePreference, type VisualizerMode 
 
 const LyricsSettings = lazy(() => import('@/shell/LyricsSettings').then((m) => ({ default: m.LyricsSettings })));
 
-const THEME_OPTIONS: { value: ThemePreference; label: string }[] =
-  desktop?.platform === 'win32'
-    ? [
-        { value: 'win11', label: 'Win 11 Auto' },
-        { value: 'cover', label: 'Cover Art' },
-        { value: 'dark', label: 'Dark' },
-        { value: 'system', label: 'System' },
-        { value: 'light', label: 'Light' },
-      ]
-    : [
-        { value: 'cover', label: 'Cover Art' },
-        { value: 'dark', label: 'Dark' },
-        { value: 'system', label: 'System' },
-        { value: 'light', label: 'Light' },
-      ];
+const isLinuxDesktop = desktop?.platform === 'linux';
+const hasDesktopAccent = desktop?.platform === 'win32' || isLinuxDesktop;
+const DESKTOP_ACCENT_LABEL = isLinuxDesktop ? 'Desktop Auto' : 'Win 11 Auto';
+const DESKTOP_ACCENT_NAME = isLinuxDesktop ? 'Linux Desktop' : 'Windows 11 Desktop';
+
+const THEME_OPTIONS: { value: ThemePreference; label: string }[] = hasDesktopAccent
+  ? [
+      { value: 'win11', label: DESKTOP_ACCENT_LABEL },
+      { value: 'cover', label: 'Cover Art' },
+      { value: 'dark', label: 'Dark' },
+      { value: 'system', label: 'System' },
+      { value: 'light', label: 'Light' },
+    ]
+  : [
+      { value: 'cover', label: 'Cover Art' },
+      { value: 'dark', label: 'Dark' },
+      { value: 'system', label: 'System' },
+      { value: 'light', label: 'Light' },
+    ];
 
 const VISUALIZER_OPTIONS: { value: VisualizerMode; label: string }[] = [
   { value: 'off', label: 'Off' },
@@ -244,7 +248,7 @@ export default function AppearanceSettingsPage() {
                           aria-hidden="true"
                         />
                       )}
-                      <span>Adapts smoothly to each song&apos;s album cover (using your Windows 11 accent while idle).</span>
+                      <span>Adapts smoothly to each song&apos;s album cover (using your {DESKTOP_ACCENT_NAME} accent while idle).</span>
                     </>
                   )
                 ) : theme === 'win11' && win11Palette ? (
@@ -254,10 +258,10 @@ export default function AppearanceSettingsPage() {
                       style={{ backgroundColor: win11Palette.accent }}
                       aria-hidden="true"
                     />
-                    <span>Matching Windows 11 Desktop accent ({win11Palette.rawHex}) &amp; dynamic taskbar/tray icon.</span>
+                    <span>Matching {DESKTOP_ACCENT_NAME} accent ({win11Palette.rawHex}) &amp; dynamic taskbar/tray icon.</span>
                   </>
                 ) : (
-                  <span>Choose Win 11 Auto or Cover Art for a calm matte tinted UI &amp; dynamic taskbar icon.</span>
+                  <span>Choose {DESKTOP_ACCENT_LABEL} or Cover Art for a calm matte tinted UI &amp; dynamic taskbar icon.</span>
                 )}
               </span>
             </span>

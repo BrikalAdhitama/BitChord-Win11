@@ -8,7 +8,7 @@
 
 ### Custom Windows 11 Desktop YouTube Music Client by **[BrikalAdhitama](https://github.com/BrikalAdhitama)**
 
-Built on top of official **[TeamBitChord/BitChord-PC](https://github.com/TeamBitChord/BitChord-PC)** (`v1.12.0` base → **Win11 Edition `v1.14.6`**)
+Built on top of official **[TeamBitChord/BitChord-PC](https://github.com/TeamBitChord/BitChord-PC)** (`v1.12.0` base → **Win11 & Linux Edition `v1.14.6`**)
 
 <br/>
 
@@ -44,7 +44,7 @@ Everything from **BitChord PC v1.12.0** (Karaoke Mode, Automix DJ planner, BitCh
 - **10-Band Parametric Equalizer** — Studio-grade 10-band Web Audio equalizer (`32 Hz` – `16 kHz`) with Preamp, live SVG frequency response curve, curated presets (*Flat, Bass Boost, Vocal, Studio, Late Night, Electronic, Acoustic, Rock*), mouse-wheel fine-tuning (`±0.5 dB`), double-click reset, and a live active indicator dot in the top player bar.
 - **Listening Stats & Local Wrapped (100% Private)** — Tracks your listening time, Top Songs (click to play), Top Artists, 24-hour listening rhythm, daily streaks, and exports a shareable high-DPI **Wrapped PNG poster** tinted with your active accent — stored 100% locally on your PC.
 - **Multi-Account Profile Switcher** — Run 2+ completely isolated Google / YouTube Music, Spotify, and Discord profiles inside one app (separate Electron session partitions) with 1-click switching while sharing offline downloads & ONNX models.
-- **Live Windows 11 Desktop Accent Sync (`Win 11 Auto`) & Adaptive Cover Art (`Cover Art`)** — Reads Windows 11's live Desktop Accent & Start tint (`Explorer\Accent`) or extracts smooth GPU-crossfaded album palettes, dynamically re-rendering the Windows taskbar & system tray icon to match.
+- **Live Desktop Accent Sync (`Win 11 Auto` / `Desktop Auto`) & Adaptive Cover Art (`Cover Art`)** — Reads Windows 11's live Desktop Accent & Start tint (`Explorer\Accent`) or Linux KDE Plasma / XDG Desktop Portal live accent color, or extracts smooth GPU-crossfaded album palettes, dynamically re-rendering the taskbar & system tray icon to match.
 - **Real-Time Audio Visualizer (`Off` / `Minimal` / `Expressive`)** — Post-EQ Web Audio FFT `AnalyserNode` driving minimalist 5-bar spectrum meters inside the top LCD bar, a bass-reactive ambient halo behind Full-Screen artwork, and a 32-band spectrum ribbon (0% idle CPU when paused or hidden).
 - **Windows Taskbar Live Playback Progress & True Full-Screen (`F11`)** — Real-time playback progress on the Windows 11 taskbar icon (amber when paused) plus frameless full-screen that cleanly covers the taskbar.
 - **YouTube Music Category Filters & Accurate Track Matching** — Instant **`All` · `Songs` · `Videos` · `Albums` · `Artists` · `Playlists`** search pills, plus fixed *Prefer Music Only* matching so songs never get swapped to uncredited remixes or wrong recordings.
@@ -57,6 +57,7 @@ Everything from **BitChord PC v1.12.0** (Karaoke Mode, Automix DJ planner, BitCh
 Grab the latest Windows x64 NSIS installer from [**Releases**](https://github.com/BrikalAdhitama/BitChord-Win11/releases/latest):
 
 - **Windows (x64):** `BitChord-Win11-1.14.6-win-x64.exe`
+- **Linux (x64):** `BitChord-Win11-1.14.6-linux-x86_64.AppImage` / `BitChord-Win11-1.14.6-linux-amd64.deb`
 - **Checksums:** `SHA256SUMS.txt`
 
 > [!NOTE]
@@ -72,7 +73,10 @@ Requirements: **Node.js 22+**, **pnpm**.
 pnpm install
 # Optional: create app/.env.local with VITE_PARTY_SERVER_URL if using Listen Together
 pnpm --filter @bitchord/desktop build:app
+# Windows x64 NSIS installer:
 pnpm --filter @bitchord/desktop exec electron-builder --win --x64 --publish never
+# Linux x64 AppImage & .deb:
+pnpm --filter @bitchord/desktop exec electron-builder --linux --x64 --publish never
 ```
 
 The NSIS installer and unpacked app will be generated inside `desktop/release/`.

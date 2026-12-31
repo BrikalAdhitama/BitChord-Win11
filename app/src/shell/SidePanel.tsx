@@ -6,7 +6,7 @@ import { UpNext } from './UpNext';
 // am-lyrics is large; it loads the first time the panel opens (prompt §3).
 const LyricsPanel = lazy(() => import('./LyricsPanel').then((m) => ({ default: m.LyricsPanel })));
 
-const isWinChrome = desktop?.platform === 'win32';
+const isWinChrome = desktop?.platform === 'win32' || desktop?.platform === 'linux';
 
 /** Up Next / Lyrics side panel: solid matte in Simple mode, translucent frosted glass in Glassy mode. */
 export function SidePanel({ suppressed = false }: { suppressed?: boolean }) {
