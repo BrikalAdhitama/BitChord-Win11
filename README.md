@@ -8,7 +8,7 @@
 
 ### Custom Windows 11 Desktop YouTube Music Client by **[BrikalAdhitama](https://github.com/BrikalAdhitama)**
 
-Built on top of official **[TeamBitChord/BitChord-PC](https://github.com/TeamBitChord/BitChord-PC)** (`v1.12.0` base → **Win11 Edition `v1.14.5`**)
+Built on top of official **[TeamBitChord/BitChord-PC](https://github.com/TeamBitChord/BitChord-PC)** (`v1.12.0` base → **Win11 Edition `v1.14.6`**)
 
 <br/>
 
@@ -56,7 +56,7 @@ Everything from **BitChord PC v1.12.0** (Karaoke Mode, Automix DJ planner, BitCh
 
 Grab the latest Windows x64 NSIS installer from [**Releases**](https://github.com/BrikalAdhitama/BitChord-Win11/releases/latest):
 
-- **Windows (x64):** `BitChord-Win11-1.14.5-win-x64.exe`
+- **Windows (x64):** `BitChord-Win11-1.14.6-win-x64.exe`
 - **Checksums:** `SHA256SUMS.txt`
 
 > [!NOTE]

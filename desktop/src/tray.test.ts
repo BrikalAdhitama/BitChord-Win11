@@ -90,6 +90,17 @@ describe('tray', () => {
       artist: null,
       artworkUrl: null,
     });
+
+    expect(
+      normalizeTrayState({
+        hasTrack: true,
+        playing: false,
+        hasNext: false,
+        title: 'Offline Track',
+        artist: 'Local Artist',
+        artworkUrl: 'bitchord-cover://track/song.flac',
+      })?.artworkUrl,
+    ).toBe('bitchord-cover://track/song.flac');
   });
 
   it('positions the custom glass popup cleanly above bottom taskbars and below top taskbars', () => {

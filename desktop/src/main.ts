@@ -112,7 +112,10 @@ app.commandLine.appendSwitch('disable-background-timer-throttling');
 // minutes. Measured: 273 MB → 123 MB in the page's process.
 app.commandLine.appendSwitch('js-flags', '--expose-gc');
 
-if (!app.requestSingleInstanceLock()) app.quit();
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+if (!gotSingleInstanceLock) {
+  app.quit();
+}
 
 let mainWindow: BrowserWindow | null = null;
 let thumbar: ThumbarController | null = null;
@@ -450,6 +453,13 @@ function createMainWindow(): void {
     discord.allPagesClosed();
     // Sign-in windows don't outlive the player (macOS keeps the app itself running).
     for (const { id } of browserWindows()) closeBrowserWindow(id);
+    if (process.platform !== 'darwin') {
+      // Hidden auxiliary windows (Mini Player / tray popup) must not keep the
+      // process alive as a zombie once the main window has genuinely closed.
+      miniPlayer?.dispose();
+      miniPlayer = null;
+      app.quit();
+    }
   });
 
   void mainWindow.loadURL(`${PAGE_ORIGIN}/`);
@@ -467,8 +477,8 @@ function showMainWindow(): void {
 app.on('second-instance', showMainWindow);
 
 /** The page's Settings → Desktop section (app/src/desktop.ts, through preload.ts). */
-async function serveDesktopSettings(): Promise<void> {
-  const update = await setUpTray(() => mainWindow, createMainWindow);
+async function serveDesktopSettings(activeSession: Session): Promise<void> {
+  const update = await setUpTray(() => mainWindow, createMainWindow, activeSession);
   updateDesktopSettingsFn = update;
   const deviceHeading = detectDesktopLogHeading(app.getVersion());
   ipcMain.handle('bitchord-desktop:settings', (event) => (fromPage(event) ? settingsNow() : null));
@@ -508,7 +518,23 @@ function serveDownloadedCovers(ses: Session): void {
   });
 }
 
-app.whenReady().then(async () => {
+function cleanupBeforeExit(): void {
+  globalShortcut.unregisterAll();
+  miniPlayer?.dispose();
+  miniPlayer = null;
+  win11Theme?.dispose();
+  win11Theme = null;
+  disposeExclusiveSync();
+  thumbar?.dispose();
+  thumbar = null;
+  flushStats();
+  playbackFlush();
+  extensionStorage().flush();
+  flushDesktopSettings();
+  configFlush();
+}
+
+if (gotSingleInstanceLock) app.whenReady().then(async () => {
   try {
     ensureAppFolders();
   } catch (error) {
@@ -523,16 +549,12 @@ app.whenReady().then(async () => {
   activeSession.protocol.handle(MODEL_SCHEME, (request) => handleModelRequest(request));
   installHeaderRules(activeSession);
   serveBridge();
-  await serveDesktopSettings();
+  await serveDesktopSettings(activeSession);
   // Windows 11 live desktop accent theme & dynamic window/tray icon (win11Theme.ts).
   win11Theme = serveWin11Theme(() => mainWindow, fromPage, (icon) => setTrayIcon(icon));
   // Multi-account isolated profile switcher (profiles.ts).
   serveProfiles(fromPage, () => {
-    flushStats();
-    playbackFlush();
-    extensionStorage().flush();
-    flushDesktopSettings();
-    configFlush();
+    cleanupBeforeExit();
   });
   // Private local listening stats & Wrapped store (statsStore.ts).
   serveStats(fromPage);
@@ -584,6 +606,7 @@ app.whenReady().then(async () => {
   miniPlayer = createMiniPlayerController({
     getMainWindow: () => mainWindow,
     showMainWindow,
+    session: activeSession,
     onAlwaysOnTopChange: (on) => {
       void updateDesktopSettingsFn?.({ miniPlayerAlwaysOnTop: on });
     },
@@ -721,14 +744,6 @@ app.on('window-all-closed', () => {
 });
 
 app.on('before-quit', () => {
-  globalShortcut.unregisterAll();
-  miniPlayer?.dispose();
-  win11Theme?.dispose();
-  disposeExclusiveSync();
-  thumbar?.dispose();
-  flushStats();
-  playbackFlush();
-  extensionStorage().flush();
-  flushDesktopSettings();
-  configFlush();
+  if (!gotSingleInstanceLock) return;
+  cleanupBeforeExit();
 });

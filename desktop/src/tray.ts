@@ -10,6 +10,7 @@ import {
   type MenuItemConstructorOptions,
   type Point,
   type Rectangle,
+  type Session,
 } from 'electron';
 import { join } from 'node:path';
 import { FileStorage } from './storage';
@@ -125,11 +126,13 @@ let quitting = false;
 let playbackState: TrayPlaybackState = { ...DEFAULT_PLAYBACK };
 let trayWindowGetter: (() => BrowserWindow | null) | null = null;
 let trayWindowCreator: (() => void) | null = null;
+let traySession: Session | undefined;
 
 /** Set once the app is really quitting, so the close handler lets the window go. */
 export const isQuitting = () => quitting;
 const letGo = () => {
   quitting = true;
+  destroyTrayPopup();
 };
 app.on('before-quit', letGo);
 // A hidden window that refused to close would hold up shutting down or logging off.
@@ -171,7 +174,7 @@ function cleanArtworkUrl(raw: unknown): string | null {
   if (!value) return null;
   try {
     const { protocol } = new URL(value);
-    return protocol === 'https:' || protocol === 'http:' ? value : null;
+    return protocol === 'https:' || protocol === 'http:' || protocol === 'bitchord-cover:' ? value : null;
   } catch {
     return null;
   }
@@ -454,6 +457,7 @@ function ensureTrayPopup(): BrowserWindow {
     hasShadow: false,
     backgroundColor: '#00000000',
     webPreferences: {
+      ...(traySession && { session: traySession }),
       preload: join(__dirname, 'trayPreload.cjs'),
       sandbox: true,
       contextIsolation: true,
@@ -577,7 +581,9 @@ export function attachTrayWindow(window: BrowserWindow): void {
 export async function setUpTray(
   getWindow: () => BrowserWindow | null,
   create: () => void,
+  activeSession?: Session,
 ): Promise<(change: Partial<DesktopSettings>) => Promise<DesktopSettings>> {
+  traySession = activeSession;
   current = await desktopSettings();
   syncTray(getWindow, create);
   return async (change) => {

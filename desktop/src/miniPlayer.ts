@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, screen, type Rectangle } from 'electron';
+import { app, BrowserWindow, ipcMain, screen, type Rectangle, type Session } from 'electron';
 import { join } from 'node:path';
 import { FileStorage } from './storage';
 import { isQuitting, isTrayPopupVisible, settingsNow } from './tray';
@@ -243,6 +243,7 @@ export interface MiniPlayerController {
 export function createMiniPlayerController(options: {
   getMainWindow: () => BrowserWindow | null;
   showMainWindow: () => void;
+  session?: Session;
   onAlwaysOnTopChange?: (on: boolean) => void;
 }): MiniPlayerController {
   let win: BrowserWindow | null = null;
@@ -373,6 +374,7 @@ export function createMiniPlayerController(options: {
       hasShadow: false,
       title: 'BitChord Mini Player',
       webPreferences: {
+        ...(options.session && { session: options.session }),
         preload: join(__dirname, 'miniPlayerPreload.cjs'),
         sandbox: true,
         contextIsolation: true,

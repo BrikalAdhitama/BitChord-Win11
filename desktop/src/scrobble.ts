@@ -1,6 +1,6 @@
 import { app, ipcMain, net, safeStorage, type BrowserWindow } from 'electron';
-import { readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { openExternally } from './windows';
 import {
   classifyLastfm,
@@ -153,9 +153,11 @@ function readStore(): Stored {
 function writeStore(): void {
   if (!stored) return;
   const file = storeFile();
+  const temp = `${file}.${process.pid}.tmp`;
   try {
-    writeFileSync(`${file}.tmp`, JSON.stringify(stored));
-    renameSync(`${file}.tmp`, file);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(temp, JSON.stringify(stored));
+    renameSync(temp, file);
   } catch (error) {
     console.error('BitChord: failed saving scrobbling settings', error);
   }
@@ -619,7 +621,10 @@ function flush(): Promise<void> {
     writeStore();
     changed();
     const next = Math.min(...store.outbox.map((item) => item.nextAttemptAt));
-    if (Number.isFinite(next)) retryTimer = setTimeout(() => void flush(), Math.max(5_000, next - Date.now()));
+    if (Number.isFinite(next)) {
+      retryTimer = setTimeout(() => void flush(), Math.max(5_000, next - Date.now()));
+      retryTimer.unref();
+    }
   })().finally(() => {
     flushing = null;
   });
@@ -630,7 +635,10 @@ function flush(): Promise<void> {
 
 /** The page's Settings › Scrobbling and its play reports (app/src/playback/scrobbling.ts, through preload.ts). */
 export function serveScrobbling(getWindow: () => BrowserWindow | null, fromPage: FromPage): void {
-  push = (value) => getWindow()?.webContents.send('bitchord-scrobble:event', value);
+  push = (value) => {
+    const contents = getWindow()?.webContents;
+    if (contents && !contents.isDestroyed()) contents.send('bitchord-scrobble:event', value);
+  };
   ipcMain.handle('bitchord-scrobble:snapshot', (event) => (fromPage(event) ? snapshot() : null));
   ipcMain.handle('bitchord-scrobble:set', (event, change: unknown) => {
     if (!fromPage(event)) return null;
@@ -668,5 +676,5 @@ export function serveScrobbling(getWindow: () => BrowserWindow | null, fromPage:
     if (fromPage(event)) listen(play);
   });
   // Whatever the last session couldn't send.
-  setTimeout(() => void flush(), 10_000);
+  setTimeout(() => void flush(), 10_000).unref();
 }
